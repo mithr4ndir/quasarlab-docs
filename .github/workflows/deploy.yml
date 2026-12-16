@@ -16,7 +16,10 @@ permissions:
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest moved to 26.04, where setup-python has no 3.12.3
+    # build, and the deploy failed on 2026-12-16. 24.04 keeps the exact Python
+    # the site is tested with (Pygments and superfences are version-sensitive).
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
