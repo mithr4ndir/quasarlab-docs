@@ -108,9 +108,11 @@ selects it.
   matter forces a 4K software transcode with tone mapping, which this server
   does with little margin.
 - **The CPU type of the Jellyfin VM.** The investigation suggested `host` to
-  speed up software transcoding. The VM moved to `x86-64-v3` the same day so
-  it can live-migrate between the Intel and AMD hosts, and v3 already exposes
-  AVX2, FMA and BMI2.
+  speed up software transcoding. The VM moved to `x86-64-v3` the same day,
+  which already exposes AVX2, FMA and BMI2. That change was made to allow live
+  migration between the Intel and AMD hosts, which turned out not to be safe:
+  see [the cross-vendor live migration incident](2026-12-16-cross-vendor-live-migration-panic.md).
+  Moves between the hosts are offline only.
 
 ## Follow-ups
 
