@@ -1,5 +1,15 @@
 # 2026-12-16 Upgrade session: CPU type, live migration, Kubernetes 1.37, storage and a Jellyfin stall
 
+!!! warning "Correction, 2026-12-16 evening"
+    An earlier version of this report said live migration between the Intel
+    host (pve) and the AMD host (pve2) was proven. **That was wrong.** Later the
+    same day, guests that moved live between the hosts kernel-panicked within 1
+    to 3 minutes, in both directions. Moves between the two hosts are now
+    offline only. The details are in
+    [the cross-vendor live migration incident](../incidents/2026-12-16-cross-vendor-live-migration-panic.md).
+    The affected sections below are marked, and the PVE 9 outcome, the MetalLB
+    failover gap and the pve_exporter fix were added.
+
 One long session, run partly by voice. It covered the Phase 5 upgrade program
 and a handful of side findings. Each item below stands on its own. Times are UTC
 unless a section says otherwise.
@@ -15,10 +25,12 @@ unless a section says otherwise.
 | Storage | One NAS mirror with a write latency tail | Root caused to the drive model | issue ansible-quasarlab#193 |
 | Storage | Capacity map and a two-pool design | Planned, merged behind a flag | ansible-quasarlab#361, #362, #363; terraform-quasarlab#58 open |
 | Proxmox | CPU type `host` to `x86-64-v3` on every VM | Applied and rebooted, one node left | terraform-quasarlab#59, ansible-quasarlab#364 |
-| Proxmox | Live migration between Intel and AMD | Proven both ways, 0 lost pings | none |
+| Proxmox | Live migration between Intel and AMD | **Not safe**: guests panic 1 to 3 minutes after the move. Offline moves only | ansible-quasarlab#369 |
 | Proxmox | A Terraform apply rebooted two staging VMs | Incident, fix pending | follow-up PR |
 | Proxmox | PVE 9 prerequisites | Merged | ansible-quasarlab#354, #355, #356 |
-| Proxmox | PVE 9 window for pve2 | Planned and approved | none yet |
+| Proxmox | PVE 9 on both hosts | Done, both on 9.3.1 | ansible-quasarlab#356, #369, #370, #371, #373 |
+| Proxmox | pve_exporter failed after the upgrade (Python 3.13) | Fixed | ansible-quasarlab#371 |
+| Kubernetes | MetalLB IPs did not fail over from a powered-off node | Mitigated by hand, durable fix in progress | follow-up PR |
 | Kubernetes | 1.36.8 to 1.37.4 | Two of three nodes done | ansible-quasarlab#358, k8s-argocd#324 |
 | Networking | Router migration parity | Merged | ansible-quasarlab#359, #360 |
 | Networking | Jellyfin playback pauses | Root caused to single-stream WAN throughput | ansible-quasarlab#366 |
@@ -244,6 +256,10 @@ needs a replacement first.
 **Why it mattered.** Without live migration, every host window means shutting
 guests down. `x86-64-v3` still gives the guests AVX2, FMA and BMI2.
 
+**Correction.** The CPU type change does not make live migration between the
+two vendors safe; see the correction at the top. It stays, because it costs
+nothing and keeps the instruction set identical on both hosts.
+
 **What we did.**
 
 - terraform-quasarlab#59 changed the VM module default to `x86-64-v3` and was
@@ -301,6 +317,13 @@ ledger.
 
 ### Live migration between Intel and AMD
 
+!!! failure "Superseded the same day"
+    The conclusion of this section was wrong. The test below watched the guest
+    for seconds, and the failure takes minutes. Later that day, guests moved
+    live between the hosts kernel-panicked within 1 to 3 minutes. See
+    [Incident: cross-vendor live migration panics](#incident-cross-vendor-live-migration-panics)
+    below. The original text is kept as it was written.
+
 **What we found.** It was not known whether a live move between the two hosts
 would work on the new CPU type.
 
@@ -316,7 +339,8 @@ would work on the new CPU type.
 shows a single boot. Note that `qm status` uptime is the age of the local QEMU
 process, so it resets on every migration even though the guest did not restart.
 
-**Status.** Done. Host windows can now move guests instead of stopping them.
+**Status, as written at the time.** Done. Host windows can now move guests
+instead of stopping them. **Wrong: see the incident below.**
 
 ### Rebooting the management VM without losing the agent sessions
 
@@ -364,7 +388,8 @@ the long-running agent sessions. A careless reboot would cut every one of them.
 
 **What we did.** The upgrade order is pve2 first, and the window was approved.
 
-- **Live-migrated to pve:** the management VM with its local disk, jellyfin,
+- **Live-migrated to pve:** (superseded: this is the step that failed, see the
+  incident below) the management VM with its local disk, jellyfin,
   wazuh, authentik, and one Kubernetes node after its drain.
 - **Down for the window:** the second Kubernetes node on pve2, drained first,
   plus nginx2 and pbs2. nginx1 keeps the VIP, and etcd keeps two of three
@@ -372,14 +397,99 @@ the long-running agent sessions. A careless reboot would cut every one of them.
 - **llm1 is shut down for the window.** It is configured for 48G but was using
   about 11G. A model load mid-window could have run pve out of memory. Without
   it, pve peaks around 78G.
-- **Moving guests back** from PVE 8 to PVE 9 is supported live. Only 9 to 8 is
-  not.
+- **Moving guests back** from PVE 8 to PVE 9 is supported live by Proxmox.
+  Only 9 to 8 is not. (Moot here: between these two hosts every move is now
+  offline.)
 - **Silences** cover the host and every guest that moves or goes down, for
   three hours. Playbook failure alerts are excluded, so they still fire.
 - **Ansible timers** are paused right before the first step.
 
 **Status.** The window starts after the Kubernetes upgrade finishes. pve gets
-its own window later.
+its own window later. Both windows ran the same evening; see below.
+
+### Incident: cross-vendor live migration panics
+
+**What we found.** In the pve2 window, guests were live-migrated from pve2
+(AMD) to pve (Intel), all on `x86-64-v3`. Every migration task finished
+cleanly with about 50 ms of pause. Within 1 to 3 minutes, five guests hung or
+kernel-panicked on pve: the management VM, authentik, wazuh, jellyfin and a
+Kubernetes node. The panic was `RIP kvm_kick_cpu+0x61`.
+
+**Why.** A Linux guest on KVM patches its hypercalls at boot to the native
+instruction of its CPU vendor: `VMMCALL` on AMD, `VMCALL` on Intel. On the
+other vendor KVM tries to rewrite that instruction, and the guest's kernel text
+is read-only, so the rewrite faults. The hypercall in use is the paravirtual
+spinlock kick, which PVE enables by default. It fails in both directions. The
+earlier authentik round trip survived by luck.
+
+**What we did.**
+
+- Reset the five guests with `qm reset`. `qm reboot` and `qm shutdown` timed
+  out, because the guest agent died with the kernel.
+- Stopped every live migration. From then on, every move between the hosts was
+  offline: shut down, `qm migrate`, start. The disks are shared, so each move
+  takes 1 to 2 seconds and each guest is down about 1.5 minutes.
+- HA guests move with an HA relocate, never with HA maintenance mode, which
+  live-migrates.
+- "Live migrate and reboot straight away" was rejected too: the panic can come
+  first.
+- ansible-quasarlab#369 removed the cross-vendor live path from the maintenance
+  window automation, with a test guarding it, and rewrote the PVE 9 runbook.
+
+**Status.** Rule in force: moves between pve and pve2 are offline only. Full
+writeup:
+[the cross-vendor live migration incident](../incidents/2026-12-16-cross-vendor-live-migration-panic.md).
+
+### PVE 9 on both hosts
+
+**What we did.**
+
+- **pve2 first.** Guests left by offline moves, then a root LVM snapshot for
+  rollback, Debian sources moved to trixie, and a full upgrade of about 1,130
+  packages with no dpkg errors. pve2 rebooted onto PVE 9.3.1 with kernel 7.0,
+  and pve stayed quorate throughout.
+- The guests went back to pve2 offline, the Kubernetes nodes one at a time,
+  each drained first and checked after: etcd 3 of 3, every gate passed.
+- pve2 was accepted, and its rollback snapshot removed.
+- **Then pve.** The same steps, with the guests moved offline in one batch to
+  pve2, about 1.5 minutes down each. The Kubernetes node on pve stayed in place
+  and went down for the window, so etcd ran on two of three members and no two
+  nodes were ever down together.
+- pve rebooted onto PVE 9.3.1, and the remaining guests started.
+
+**Problems found and fixed in code.**
+
+- open-iscsi tried to log in before the storage network answered, a boot race
+  that trixie exposed. ansible-quasarlab#370 makes it wait for the NAS.
+- pve_exporter failed on both hosts, below.
+- An unused libvirt install was left half-upgraded on pve. ansible-quasarlab#373
+  removes it.
+
+**Verification.** Both hosts on PVE 9.3.1, quorum 3 of 3 with the QDevice, no
+failed systemd units on either host, every guest back and its agent
+answering, all three Kubernetes nodes Ready.
+
+**Status.** Done.
+
+### pve_exporter broke on Python 3.13
+
+**What we found.** After each host's upgrade, the Proxmox exporter failed with
+`ModuleNotFoundError`. It is installed with pipx into a virtual environment
+built on the system Python. Debian 13 moved the system Python from 3.11 to
+3.13, so the environment pointed at an interpreter that had none of its
+packages. The role only installed when the binary was missing, so it never
+noticed. The Proxmox metrics for that host stopped.
+
+**What we did.** ansible-quasarlab#371 compares the system Python's minor
+version with the version recorded in the environment's own `pyvenv.cfg`, and
+reinstalls only when they differ. A healthy host stays unchanged. The
+monitoring playbook then ran once per host.
+
+**Verification.** 12 tests drive the role's real expressions, and all 12 fail
+against the old role. After the runs, pve_exporter is active on both hosts and
+Prometheus has about 1,100 `pve_` series per host again.
+
+**Status.** Done.
 
 ---
 
@@ -406,6 +516,30 @@ day before, and ansible-quasarlab#358 carries the version pin and the runbook.
 
 **Status.** The last node and the scale-back PR were still to come at the time
 of writing.
+
+### MetalLB did not fail over from a powered-off node
+
+**What we found.** In the pve2 window, one Kubernetes node was powered off.
+Five LoadBalancer IPs stayed assigned to it and stopped answering ARP, so those
+services were unreachable from the LAN.
+
+MetalLB's speakers run without memberlist, its fast dead-node detection. Each
+speaker then decides who owns an IP from the Node objects alone. A powered-off
+node's Node object kept its network condition at "available", because nothing
+clears that on a power-off, so every speaker still picked the dead node.
+Restarting the speakers did not help, which pointed at the node condition and
+not the pods.
+
+**What we did.**
+
+- Set the node's `NetworkUnavailable` condition to true by hand. Within 20
+  seconds the five IPs moved to live nodes and answered again.
+- For every later planned shutdown, the condition was set before the shutdown
+  and cleared once the node was back.
+
+**Status.** Mitigated. The durable fix is to enable memberlist in the MetalLB
+values, so an IP fails over in seconds without anyone touching the node. Until
+then, an unplanned node loss leaves its IPs dark.
 
 ### A false STOP from the gate script
 
@@ -485,9 +619,10 @@ that arrived slower than real time.
   - prefer SRT subtitles over PGS;
   - keep 1080p versions at 8 to 10 Mbps of the 4K films watched away from home.
 
-**Status.** Repeat the single-stream test after BBR is live. Do not move the
-Jellyfin VM back to `cpu: host`: `x86-64-v3` already exposes AVX2, and `host`
-would break live migration.
+**Status.** Repeat the single-stream test after BBR is live. Keep the Jellyfin
+VM on `x86-64-v3`: it already exposes AVX2. (The original text said `host`
+would break live migration; live migration between the two hosts is not safe
+on either CPU type, see the correction at the top.)
 
 ### A changed SSH host key
 
@@ -567,8 +702,10 @@ was clipped.
 
 - Kubernetes 1.37.4 on the last node, then scale the SQLite apps back.
 - The `automatic_reboot = false` fix for the staging stack.
-- The pve2 PVE 9 window, then pve, then the storage split, with
-  terraform-quasarlab#58 inside it.
+- The pve2 and pve PVE 9 windows are done (both on 9.3.1). Next, the storage
+  split, with terraform-quasarlab#58 inside it.
+- Enable MetalLB memberlist, so a powered-off node's IPs fail over by
+  themselves.
 - The on-site drive pulls.
 - The two uninvestigated playbook failure alerts.
 - The nginx health check and the false-STOP gate check.

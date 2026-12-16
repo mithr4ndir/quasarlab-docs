@@ -13,6 +13,7 @@ Format for every incident:
 
 ## Index, newest first
 
+- [2026-12-16 Live migration between the Intel and AMD hosts looked fine, then the guests kernel-panicked](2026-12-16-cross-vendor-live-migration-panic.md)
 - [2026-12-16 Jellyfin paused on remote 4K playback, and it was one TCP connection across the country](2026-12-16-jellyfin-remote-pauses-tcp-distance.md)
 - [2026-09-20 The NAS rebooted every 161 seconds for 15 hours, and it was a watchdog I had already ruled out](2026-09-20-ugreen-it8613-watchdog.md)
 - [2026-09-19 NFSv4 callback deadlock, 11 hours blind, and the outage I caused fixing it](2026-09-19-nfsv4-callback-deadlock.md)
