@@ -79,7 +79,7 @@ done
 
 pfSense is the one host that is not under Ansible, so its logging setup is recorded here rather than in a role.
 
-- The firewall sends syslog to the Vector aggregator at `192.168.1.232:5514` over **UDP**. The built-in syslogd has no TCP mode, so the aggregator exposes the port twice: the original TCP Service and a second LoadBalancer Service for UDP sharing the same address through `metallb.io/allow-shared-ip` (k8s-argocd#249).
+- The firewall sends syslog to the Vector aggregator on its LoadBalancer address, port `5514`, over **UDP**. The built-in syslogd has no TCP mode, so the aggregator exposes the port twice: the original TCP Service and a second LoadBalancer Service for UDP sharing the same address through `metallb.io/allow-shared-ip` (k8s-argocd#249).
 - Format is **RFC 5424**, not the RFC 3164 default. RFC 3164 stamps carry no timezone, and the firewall keeps local time, so its entries would land in Loki hours off. With RFC 5424 the offset travels with each line and the Loki timestamp matches wall clock.
 - All categories are forwarded (`logall`). Volume is roughly 40 lines a minute, almost all `filterlog` blocks on the WAN.
 - Loki label is `host="core.home.arpa"`: RFC 5424 carries the FQDN, where every Ansible-managed host appears by short name.
