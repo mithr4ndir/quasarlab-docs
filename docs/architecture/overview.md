@@ -25,7 +25,7 @@ LAN 192.168.1.0/24
                        ▼
   Postgres 16 VM      192.168.1.123  ── pve
   Uptime Kuma VM      192.168.1.129  ── pve  (out-of-cluster monitor)
-  TrueNAS             192.168.1.15   (iSCSI: VM disks, NFS: K8s PVCs + media)
+  TrueNAS             192.168.1.15   (iSCSI: VM disks on flash, NFS: K8s PVCs on flash + media on tank)
   Proxmox pve        192.168.1.10
   Proxmox pve2        192.168.1.11
 ```
@@ -44,7 +44,7 @@ A higher-fidelity diagram and screenshots live in [Visuals](visuals.md).
 | k8cluster3 | 192.168.1.91 | K8s worker / control plane |
 | postgresql | 192.168.1.123 | Postgres 16, shared backend for Grafana, claude-bridge, and other stateful apps |
 | uptime-kuma | 192.168.1.129 | Out-of-cluster monitor, live since 2026-09-19 (see [ADR 0007](../decisions/0007-uptime-kuma-external-monitor.md)). On **pve**, while the etcd majority sits on pve2. Nothing enforces that, see [ADR 0007](../decisions/0007-uptime-kuma-external-monitor.md) |
-| truenas | 192.168.1.15 | TrueNAS. VM disks over iSCSI, Kubernetes PVCs and media over NFS. See [Storage](#storage) |
+| truenas | 192.168.1.15 | TrueNAS. VM disks over iSCSI and Kubernetes PVCs over NFS on the NVMe pool `flash`, media over NFS on `tank`. See [Storage](#storage) |
 | NPM | LAN | nginx-proxy-manager, TLS termination and routing for `*.herro.me` |
 
 ## Storage
@@ -60,8 +60,8 @@ bad any given NAS problem is.
 
 | Service | Serves | Consumers |
 |---|---|---|
-| **iSCSI** (ZFS-over-iSCSI) | VM disks | Every VM in the lab, via Proxmox storage `truenas-iscsi` |
-| **NFS** | Kubernetes PVCs (`/mnt/tank/k8s`), media (`/mnt/tank/media`) | `k8s-nfs` StorageClass, Jellyfin and the *arr stack |
+| **iSCSI** (ZFS-over-iSCSI) | VM disks, on pool `flash` | Every VM in the lab except the management VM, via Proxmox storage `truenas-flash` |
+| **NFS** | Kubernetes PVCs (`/mnt/flash/k8s`), media (`/mnt/tank/media`) | `k8s-nfs` StorageClass, Jellyfin and the *arr stack |
 
 **They fail independently.** On 2026-09-19 NFSv4 wedged completely for eleven
 hours while iSCSI kept serving, so every VM stayed up and only Kubernetes
@@ -74,9 +74,10 @@ broken appliance, over the service that still worked.
 - Storage traffic does **not** use the LAN. There is a direct **10G**
   NIC-to-NAS link on `10.10.12.0/24` (`enp11s0` on pve, `enp3s0` on pve2),
   which is also the Proxmox migration network.
-- iSCSI portal `10.10.12.2`, target
-  `iqn.2005-10.org.freenas.ctl:proxmox-cluster`, backed by
-  `tank/proxmox_zfs_vms` with a 16k block size.
+- iSCSI target `proxmox-flash` on the storage link, backed by
+  `flash/proxmox_plugin`. Until the
+  [2026-12-17 tank split](../reports/2026-12-17-tank-split.md) VM disks lived on
+  `tank`.
 - The Kubernetes StorageClass `k8s-nfs` currently mounts with
   **`nfsvers=4.1, hard, timeo=600, retrans=2`**
   (`k8s-argocd/infrastructure/nfs/values.yaml`). Moving it to NFSv3 is the
@@ -101,10 +102,19 @@ broken appliance, over the service that still worked.
     Changing `infrastructure/nfs/values.yaml` alone therefore leaves media on
     NFSv4.x. Any version migration has to touch both.
 
-### The pool
+### The pools
 
-`tank` is four mirrored vdevs on SSDs, with a separate log (SLOG) and cache
-(L2ARC) device, roughly 14.7 TB raw.
+Two pools since the
+[2026-12-17 tank split](../reports/2026-12-17-tank-split.md):
+
+| Pool | Drives | Holds |
+|---|---|---|
+| `flash` | Two 4 TB NVMe, one mirror | VM disks (`flash/proxmox_plugin`), Kubernetes PVCs (`flash/k8s`), ISOs |
+| `tank` | SATA SSD mirrors, roughly 14.7 TB raw, no log or cache device | Media, and `tank/replica`, the nightly replica of the VM disks |
+
+`tank` is SATA SSD, not spinning disks. Its log device was removed in the
+split and that NVMe drive became the second half of the `flash` mirror. The
+L2ARC was removed on 2026-09-20.
 
 !!! warning "Not all the drives are trustworthy"
     Three Inland SSDs from one bad batch repeatedly drop off the SATA bus,
@@ -141,7 +151,9 @@ and it is written up there in detail.
 ### Node-local storage, and one trap
 
 Each Proxmox node also has local LVM-thin storage, which is what VMs are
-evacuated onto when the NAS needs a reboot:
+evacuated onto when the NAS needs a reboot. The management VM's disk lives on
+pve2's `nvme_1tb` permanently, so the machine that runs maintenance does not
+depend on the NAS:
 
 | Node | Storages |
 |---|---|

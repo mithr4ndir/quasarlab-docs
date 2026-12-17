@@ -5,6 +5,11 @@ retire `tank`'s oversized SLOG, build `fast` as a mirror of the two SN850X,
 and move 61 VM zvols onto it. This supersedes stages 3 and 4 of the
 [ADR 0008 runbook](nas-storage-tiering-migration.md).
 
+!!! success "Executed on 2026-12-17 as the tank split"
+    VM disks and the Kubernetes share now live on the NVMe mirror `flash`,
+    including `tank/k8s`, which this page kept on `tank`. The window followed a
+    later plan; see the [2026-12-17 tank split](../reports/2026-12-17-tank-split.md).
+
 !!! warning "Read this first: the two drives are coupled"
     `nvme0n1p1` **is** `tank`'s log vdev today. `nvme1n1p1` is free. They
     cannot both join a mirror until the SLOG is retired, so the SLOG removal

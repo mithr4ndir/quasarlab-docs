@@ -23,7 +23,7 @@ unless a section says otherwise.
 | Observability | No view of per-VM configuration | Collector and dashboard live | ansible-quasarlab#365, k8s-argocd#325 |
 | Observability | Leftovers from the storage plugin swap | Cleaned up | ansible-quasarlab#352, k8s-argocd#321, k8s-argocd#322 |
 | Storage | One NAS mirror with a write latency tail | Root caused to the drive model | issue ansible-quasarlab#193 |
-| Storage | Capacity map and a two-pool design | Planned, merged behind a flag | ansible-quasarlab#361, #362, #363; terraform-quasarlab#58 open |
+| Storage | Capacity map and a two-pool design | Planned, merged behind a flag; executed 2026-12-17 ([tank split](2026-12-17-tank-split.md)) | ansible-quasarlab#361, #362, #363; terraform-quasarlab#58 |
 | Proxmox | CPU type `host` to `x86-64-v3` on every VM | Applied and rebooted, one node left | terraform-quasarlab#59, ansible-quasarlab#364 |
 | Proxmox | Live migration between Intel and AMD | **Not safe**: guests panic 1 to 3 minutes after the move. Offline moves only | ansible-quasarlab#369 |
 | Proxmox | A Terraform apply rebooted two staging VMs | Incident, fix pending | follow-up PR |
@@ -168,7 +168,8 @@ pool. That mirror is two Inland 4TB SATA SSDs from one production batch.
 - The drive is a white-label QLC model with a Realtek controller.
 
 **Why it mattered.** Three other drives of the same model had already died in
-this NAS. VM disks and the Kubernetes NFS share live on the pool.
+this NAS. VM disks and the Kubernetes NFS share lived on the pool (they moved
+off it on 2026-12-17, see the [tank split](2026-12-17-tank-split.md)).
 
 **What we did.**
 
@@ -219,8 +220,8 @@ latency-sensitive data on their own.
 
 **Verification.** #363 has 31 tests, the full suite passed 2179, and CI is green.
 
-**Status.** terraform-quasarlab#58 points VMs at the new storage. It is not
-merge-inert, so it merges inside the migration window, after the PVE 9 windows.
+**Status.** Done on 2026-12-17: see the [tank split](2026-12-17-tank-split.md).
+terraform-quasarlab#58 merged in that window.
 
 ### On-site drive swap plan
 

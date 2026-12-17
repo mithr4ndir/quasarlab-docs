@@ -7,6 +7,12 @@ it over ZFS-over-iSCSI. A naive reboot stops every VM in the lab.
 are on iSCSI, a separate service, and survive an NFS wedge untouched. Check
 which service is actually broken first.
 
+!!! note "VM disks are on `flash` since 2026-12-17"
+    The VM disks moved from `tank` to the NVMe pool `flash` in the
+    [tank split](../reports/2026-12-17-tank-split.md). The procedure is
+    unchanged; only the storage and pool names differ. The management VM is
+    already on node-local NVMe and does not need to move.
+
 **Time:** about four hours for 14 VMs at the throttle below. Plan accordingly;
 this is not a quick fix.
 
@@ -146,7 +152,9 @@ that is separate from VM disks.
 
 ### 4. Move everything back
 
-Identical to step 1 with `--storage truenas-iscsi`. Same serialisation, same
+Identical to step 1 with `--storage truenas-flash` (the NVMe pool since the
+[2026-12-17 tank split](../reports/2026-12-17-tank-split.md); it was
+`truenas-iscsi` on `tank` when this runbook was written). Same serialisation, same
 throttle, same deny-list.
 
 ## Verify
@@ -166,7 +174,7 @@ failure. Delete those deliberately afterwards, once you are satisfied.
 | SATA errors rising | `dmesg` on the NAS | **Stop.** Drives are dropping off the bus |
 | etcd WAL fsync > 50 ms | `etcd_disk_wal_fsync_duration_seconds` | Your writes are hurting etcd. Wrong target |
 | NFS probe latency | Uptime Kuma | Expect elevation. 170 ms average and ~1.2 s peaks were normal during the 2026-09-19 move, against an 18 ms idle baseline |
-| Pool read/write wait | `zpool iostat -l tank 5` | Contention, expected |
+| Pool read/write wait | `zpool iostat -l flash 5` | Contention, expected |
 
 Elevated NFS latency during the move is **not** a fault. It is the cost of
 the migration and it clears when the lane finishes.
