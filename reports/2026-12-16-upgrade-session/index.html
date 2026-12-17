@@ -1,0 +1,3809 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Architecture, runbooks, incidents, and command references for my homelab.">
+      
+      
+      
+        <link rel="canonical" href="https://docs.herro.me/reports/2026-12-16-upgrade-session/">
+      
+      
+        <link rel="prev" href="../2026-12-17-tank-split/">
+      
+      
+        <link rel="next" href="../../ai-case-studies/">
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.5.45">
+    
+    
+      
+        <title>2026-12-16 Upgrade session - Quasarlab Docs</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.0253249f.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.06af60db.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#2026-12-16-upgrade-session-cpu-type-live-migration-kubernetes-137-storage-and-a-jellyfin-stall" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Quasarlab Docs" class="md-header__button md-logo" aria-label="Quasarlab Docs" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Quasarlab Docs
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              2026-12-16 Upgrade session
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/mithr4ndir/quasarlab-docs" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8M97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    mithr4ndir/quasarlab-docs
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../architecture/overview/" class="md-tabs__link">
+          
+  
+    
+  
+  Architecture
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../incidents/" class="md-tabs__link">
+          
+  
+    
+  
+  Incidents
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../runbooks/" class="md-tabs__link">
+          
+  
+    
+  
+  Runbooks
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+    
+  
+  Reports
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../ai-case-studies/" class="md-tabs__link">
+          
+  
+    
+  
+  AI Case Studies
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../decisions/" class="md-tabs__link">
+          
+  
+    
+  
+  Decisions
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../cheatsheet/" class="md-tabs__link">
+          
+  
+    
+  
+  Cheatsheet
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Quasarlab Docs" class="md-nav__button md-logo" aria-label="Quasarlab Docs" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Quasarlab Docs
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/mithr4ndir/quasarlab-docs" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8M97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    mithr4ndir/quasarlab-docs
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Home
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Architecture
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            Architecture
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/overview/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Overview
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/network/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Network
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/monitoring/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Monitoring
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/visuals/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Visuals
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../incidents/" class="md-nav__link ">
+              
+  
+  <span class="md-ellipsis">
+    Incidents
+  </span>
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            Incidents
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../incidents/2026-12-16-cross-vendor-live-migration-panic/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    2026-12-16 Cross-vendor live migration panics
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../incidents/2026-12-16-jellyfin-remote-pauses-tcp-distance/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    2026-12-16 Jellyfin remote pauses, one TCP stream
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../incidents/2026-09-20-ugreen-it8613-watchdog/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    2026-09-20 UGREEN IT8613 watchdog reboot loop
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../incidents/2026-09-19-nfsv4-callback-deadlock/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    2026-09-19 NFSv4 callback deadlock
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../incidents/2026-09-12-op-quota-shell-profile/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    2026-09-12 1Password quota, two reads per SSH session
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../incidents/2026-08-24-jellyfin-transcode-disk-exhaustion/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    2026-08-24 Jellyfin transcode disk exhaustion
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../incidents/2026-05-27-jellyfin-gpu-d3cold-passthrough/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    2026-05-27 Jellyfin GPU D3cold passthrough
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../incidents/2026-05-03-grafana-metallb-pg_hba/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    2026-05-03 Grafana / MetalLB / pg_hba
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../incidents/2026-05-02-op-ratelimit-recurrence/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    2026-05-02 1Password rate-limit recurrence
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../incidents/2026-04-19-bitnami-images-removed/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    2026-04-19 Bitnami images removed
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../incidents/2026-04-18-1password-rate-limit/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    2026-04-18 1Password daily rate-limit
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../incidents/2026-04-18-etcd-bloat-rca/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    2026-04-18 etcd bloat RCA
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../incidents/2026-04-13-alerting-blackout-cascade/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    2026-04-13 Alerting blackout cascade
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../incidents/2026-04-07-grafana-pgloader-migration/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    2026-04-07 Grafana pgloader migration
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../runbooks/" class="md-nav__link ">
+              
+  
+  <span class="md-ellipsis">
+    Runbooks
+  </span>
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            Runbooks
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../runbooks/pg-hba-rejecting-k8s-pods/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Postgres rejecting K8s pods
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../runbooks/metallb-no-arp-response/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    MetalLB IP not answering ARP
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../runbooks/grafana-crashloop/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Grafana CrashLoopBackOff
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../runbooks/etcd-defrag/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    etcd defrag
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../runbooks/nas-reboot-evacuate-vm-disks/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    NAS reboot with zero VM downtime
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../runbooks/nas-storage-tiering-migration/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Tiered NAS storage migration
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../runbooks/nvme-tiering-migration/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    NVMe tiering migration
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../runbooks/bitnami-image-404/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Bitnami image 404
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../runbooks/jellyfin-db-corruption/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Jellyfin DB corruption
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../runbooks/jellyfin-transcoding-ffmpeg/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Jellyfin transcoding / ffmpeg
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../runbooks/jellyfin-transcode-cache-disk-full/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Jellyfin transcode cache disk full
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../runbooks/gpu-passthrough-d3cold-recovery/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    GPU passthrough D3cold recovery
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../runbooks/1password-rate-limit/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    1Password rate-limit hit
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../runbooks/pve8-to-pve9-upgrade/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    PVE 8 to 9 upgrade
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  <span class="md-ellipsis">
+    Reports
+  </span>
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            Reports
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-17-tank-split/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    2026-12-17 Tank split
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  <span class="md-ellipsis">
+    2026-12-16 Upgrade session
+  </span>
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  <span class="md-ellipsis">
+    2026-12-16 Upgrade session
+  </span>
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      Summary
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#observability-and-grafana" class="md-nav__link">
+    <span class="md-ellipsis">
+      Observability and Grafana
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Observability and Grafana">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#truenas-storage-dashboard-rendered-empty" class="md-nav__link">
+    <span class="md-ellipsis">
+      TrueNAS storage dashboard rendered empty
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#thirteen-dashboards-pointed-at-a-datasource-that-no-longer-exists" class="md-nav__link">
+    <span class="md-ellipsis">
+      Thirteen dashboards pointed at a datasource that no longer exists
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-per-vm-configuration-collector-and-dashboard" class="md-nav__link">
+    <span class="md-ellipsis">
+      A per-VM configuration collector and dashboard
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#leftovers-from-the-storage-plugin-swap" class="md-nav__link">
+    <span class="md-ellipsis">
+      Leftovers from the storage plugin swap
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#storage-and-the-nas" class="md-nav__link">
+    <span class="md-ellipsis">
+      Storage and the NAS
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Storage and the NAS">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#one-mirror-with-a-write-latency-tail" class="md-nav__link">
+    <span class="md-ellipsis">
+      One mirror with a write latency tail
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#capacity-map-and-a-two-pool-design" class="md-nav__link">
+    <span class="md-ellipsis">
+      Capacity map and a two-pool design
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#on-site-drive-swap-plan" class="md-nav__link">
+    <span class="md-ellipsis">
+      On-site drive swap plan
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#proxmox-and-vms" class="md-nav__link">
+    <span class="md-ellipsis">
+      Proxmox and VMs
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Proxmox and VMs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cpu-type-host-to-x86-64-v3" class="md-nav__link">
+    <span class="md-ellipsis">
+      CPU type host to x86-64-v3
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#incident-a-terraform-apply-rebooted-two-staging-vms" class="md-nav__link">
+    <span class="md-ellipsis">
+      Incident: a Terraform apply rebooted two staging VMs
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#live-migration-between-intel-and-amd" class="md-nav__link">
+    <span class="md-ellipsis">
+      Live migration between Intel and AMD
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rebooting-the-management-vm-without-losing-the-agent-sessions" class="md-nav__link">
+    <span class="md-ellipsis">
+      Rebooting the management VM without losing the agent sessions
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pve-9-prerequisites" class="md-nav__link">
+    <span class="md-ellipsis">
+      PVE 9 prerequisites
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pve-9-window-for-pve2-plan-and-decisions" class="md-nav__link">
+    <span class="md-ellipsis">
+      PVE 9 window for pve2: plan and decisions
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#incident-cross-vendor-live-migration-panics" class="md-nav__link">
+    <span class="md-ellipsis">
+      Incident: cross-vendor live migration panics
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pve-9-on-both-hosts" class="md-nav__link">
+    <span class="md-ellipsis">
+      PVE 9 on both hosts
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pve_exporter-broke-on-python-313" class="md-nav__link">
+    <span class="md-ellipsis">
+      pve_exporter broke on Python 3.13
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#kubernetes" class="md-nav__link">
+    <span class="md-ellipsis">
+      Kubernetes
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Kubernetes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1368-to-1374" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.36.8 to 1.37.4
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#metallb-did-not-fail-over-from-a-powered-off-node" class="md-nav__link">
+    <span class="md-ellipsis">
+      MetalLB did not fail over from a powered-off node
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-false-stop-from-the-gate-script" class="md-nav__link">
+    <span class="md-ellipsis">
+      A false STOP from the gate script
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#networking-and-the-edge" class="md-nav__link">
+    <span class="md-ellipsis">
+      Networking and the edge
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Networking and the edge">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#router-migration-parity" class="md-nav__link">
+    <span class="md-ellipsis">
+      Router migration parity
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jellyfin-playback-pauses" class="md-nav__link">
+    <span class="md-ellipsis">
+      Jellyfin playback pauses
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-changed-ssh-host-key" class="md-nav__link">
+    <span class="md-ellipsis">
+      A changed SSH host key
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#process" class="md-nav__link">
+    <span class="md-ellipsis">
+      Process
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Process">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#three-firing-playbook-failure-alerts" class="md-nav__link">
+    <span class="md-ellipsis">
+      Three firing playbook failure alerts
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#working-patterns-that-held-up" class="md-nav__link">
+    <span class="md-ellipsis">
+      Working patterns that held up
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#workstation-and-voice" class="md-nav__link">
+    <span class="md-ellipsis">
+      Workstation and voice
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#open-items" class="md-nav__link">
+    <span class="md-ellipsis">
+      Open items
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../ai-case-studies/" class="md-nav__link ">
+              
+  
+  <span class="md-ellipsis">
+    AI Case Studies
+  </span>
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            AI Case Studies
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ai-case-studies/2026-09-20-pushing-back-on-the-ai/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    2026-09-20 Pushing back on the AI
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../decisions/" class="md-nav__link ">
+              
+  
+  <span class="md-ellipsis">
+    Decisions
+  </span>
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            Decisions
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/0001-metallb-l2/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    0001 MetalLB L2 not BGP
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/0002-external-postgres/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    0002 External Postgres VM
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/0003-argocd-not-flux/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    0003 ArgoCD not Flux
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/0004-bake-monitoring-images/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    0004 Bake monitoring images
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/0005-healthchecks-deadman/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    0005 Healthchecks.io deadman
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/0006-database-per-app/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    0006 Database-per-app
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/0007-uptime-kuma-external-monitor/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    0007 Uptime Kuma out-of-cluster monitor
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/0008-storage-tiering/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    0008 Tier the NAS storage
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/0009-nvme-repurposing/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    0009 What the two SN850X should do
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../cheatsheet/" class="md-nav__link ">
+              
+  
+  <span class="md-ellipsis">
+    Cheatsheet
+  </span>
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_8" id="__nav_8_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            Cheatsheet
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cheatsheet/kubectl/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    kubectl
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cheatsheet/helm-argocd/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Helm and ArgoCD
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cheatsheet/bash-and-linux/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Bash and Linux
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cheatsheet/postgres/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Postgres
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cheatsheet/prometheus-amtool/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Prometheus and amtool
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cheatsheet/onepassword-eso/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    1Password and ExternalSecrets
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cheatsheet/ansible/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Ansible
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cheatsheet/terraform/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Terraform
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      Summary
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#observability-and-grafana" class="md-nav__link">
+    <span class="md-ellipsis">
+      Observability and Grafana
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Observability and Grafana">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#truenas-storage-dashboard-rendered-empty" class="md-nav__link">
+    <span class="md-ellipsis">
+      TrueNAS storage dashboard rendered empty
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#thirteen-dashboards-pointed-at-a-datasource-that-no-longer-exists" class="md-nav__link">
+    <span class="md-ellipsis">
+      Thirteen dashboards pointed at a datasource that no longer exists
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-per-vm-configuration-collector-and-dashboard" class="md-nav__link">
+    <span class="md-ellipsis">
+      A per-VM configuration collector and dashboard
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#leftovers-from-the-storage-plugin-swap" class="md-nav__link">
+    <span class="md-ellipsis">
+      Leftovers from the storage plugin swap
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#storage-and-the-nas" class="md-nav__link">
+    <span class="md-ellipsis">
+      Storage and the NAS
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Storage and the NAS">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#one-mirror-with-a-write-latency-tail" class="md-nav__link">
+    <span class="md-ellipsis">
+      One mirror with a write latency tail
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#capacity-map-and-a-two-pool-design" class="md-nav__link">
+    <span class="md-ellipsis">
+      Capacity map and a two-pool design
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#on-site-drive-swap-plan" class="md-nav__link">
+    <span class="md-ellipsis">
+      On-site drive swap plan
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#proxmox-and-vms" class="md-nav__link">
+    <span class="md-ellipsis">
+      Proxmox and VMs
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Proxmox and VMs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cpu-type-host-to-x86-64-v3" class="md-nav__link">
+    <span class="md-ellipsis">
+      CPU type host to x86-64-v3
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#incident-a-terraform-apply-rebooted-two-staging-vms" class="md-nav__link">
+    <span class="md-ellipsis">
+      Incident: a Terraform apply rebooted two staging VMs
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#live-migration-between-intel-and-amd" class="md-nav__link">
+    <span class="md-ellipsis">
+      Live migration between Intel and AMD
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rebooting-the-management-vm-without-losing-the-agent-sessions" class="md-nav__link">
+    <span class="md-ellipsis">
+      Rebooting the management VM without losing the agent sessions
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pve-9-prerequisites" class="md-nav__link">
+    <span class="md-ellipsis">
+      PVE 9 prerequisites
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pve-9-window-for-pve2-plan-and-decisions" class="md-nav__link">
+    <span class="md-ellipsis">
+      PVE 9 window for pve2: plan and decisions
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#incident-cross-vendor-live-migration-panics" class="md-nav__link">
+    <span class="md-ellipsis">
+      Incident: cross-vendor live migration panics
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pve-9-on-both-hosts" class="md-nav__link">
+    <span class="md-ellipsis">
+      PVE 9 on both hosts
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pve_exporter-broke-on-python-313" class="md-nav__link">
+    <span class="md-ellipsis">
+      pve_exporter broke on Python 3.13
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#kubernetes" class="md-nav__link">
+    <span class="md-ellipsis">
+      Kubernetes
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Kubernetes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1368-to-1374" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.36.8 to 1.37.4
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#metallb-did-not-fail-over-from-a-powered-off-node" class="md-nav__link">
+    <span class="md-ellipsis">
+      MetalLB did not fail over from a powered-off node
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-false-stop-from-the-gate-script" class="md-nav__link">
+    <span class="md-ellipsis">
+      A false STOP from the gate script
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#networking-and-the-edge" class="md-nav__link">
+    <span class="md-ellipsis">
+      Networking and the edge
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Networking and the edge">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#router-migration-parity" class="md-nav__link">
+    <span class="md-ellipsis">
+      Router migration parity
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jellyfin-playback-pauses" class="md-nav__link">
+    <span class="md-ellipsis">
+      Jellyfin playback pauses
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-changed-ssh-host-key" class="md-nav__link">
+    <span class="md-ellipsis">
+      A changed SSH host key
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#process" class="md-nav__link">
+    <span class="md-ellipsis">
+      Process
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Process">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#three-firing-playbook-failure-alerts" class="md-nav__link">
+    <span class="md-ellipsis">
+      Three firing playbook failure alerts
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#working-patterns-that-held-up" class="md-nav__link">
+    <span class="md-ellipsis">
+      Working patterns that held up
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#workstation-and-voice" class="md-nav__link">
+    <span class="md-ellipsis">
+      Workstation and voice
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#open-items" class="md-nav__link">
+    <span class="md-ellipsis">
+      Open items
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+  
+    <a href="https://github.com/mithr4ndir/quasarlab-docs/edit/main/docs/reports/2026-12-16-upgrade-session.md" title="Edit this page" class="md-content__button md-icon">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="2026-12-16-upgrade-session-cpu-type-live-migration-kubernetes-137-storage-and-a-jellyfin-stall">2026-12-16 Upgrade session: CPU type, live migration, Kubernetes 1.37, storage and a Jellyfin stall<a class="headerlink" href="#2026-12-16-upgrade-session-cpu-type-live-migration-kubernetes-137-storage-and-a-jellyfin-stall" title="Permanent link">&para;</a></h1>
+<div class="admonition warning">
+<p class="admonition-title">Correction, 2026-12-16 evening</p>
+<p>An earlier version of this report said live migration between the Intel
+host (pve) and the AMD host (pve2) was proven. <strong>That was wrong.</strong> Later the
+same day, guests that moved live between the hosts kernel-panicked within 1
+to 3 minutes, in both directions. Moves between the two hosts are now
+offline only. The details are in
+<a href="../../incidents/2026-12-16-cross-vendor-live-migration-panic/">the cross-vendor live migration incident</a>.
+The affected sections below are marked, and the PVE 9 outcome, the MetalLB
+failover gap and the pve_exporter fix were added.</p>
+</div>
+<p>One long session, run partly by voice. It covered the Phase 5 upgrade program
+and a handful of side findings. Each item below stands on its own. Times are UTC
+unless a section says otherwise.</p>
+<h2 id="summary">Summary<a class="headerlink" href="#summary" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Item</th>
+<th>Outcome</th>
+<th>PRs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Observability</td>
+<td>TrueNAS storage dashboard rendered empty</td>
+<td>Fixed</td>
+<td>k8s-argocd#323</td>
+</tr>
+<tr>
+<td>Observability</td>
+<td>13 dashboards defaulted to a datasource that no longer exists</td>
+<td>Fixed</td>
+<td>k8s-argocd#326</td>
+</tr>
+<tr>
+<td>Observability</td>
+<td>No view of per-VM configuration</td>
+<td>Collector and dashboard live</td>
+<td>ansible-quasarlab#365, k8s-argocd#325</td>
+</tr>
+<tr>
+<td>Observability</td>
+<td>Leftovers from the storage plugin swap</td>
+<td>Cleaned up</td>
+<td>ansible-quasarlab#352, k8s-argocd#321, k8s-argocd#322</td>
+</tr>
+<tr>
+<td>Storage</td>
+<td>One NAS mirror with a write latency tail</td>
+<td>Root caused to the drive model</td>
+<td>issue ansible-quasarlab#193</td>
+</tr>
+<tr>
+<td>Storage</td>
+<td>Capacity map and a two-pool design</td>
+<td>Planned, merged behind a flag; executed 2026-12-17 (<a href="../2026-12-17-tank-split/">tank split</a>)</td>
+<td>ansible-quasarlab#361, #362, #363; terraform-quasarlab#58</td>
+</tr>
+<tr>
+<td>Proxmox</td>
+<td>CPU type <code>host</code> to <code>x86-64-v3</code> on every VM</td>
+<td>Applied and rebooted, one node left</td>
+<td>terraform-quasarlab#59, ansible-quasarlab#364</td>
+</tr>
+<tr>
+<td>Proxmox</td>
+<td>Live migration between Intel and AMD</td>
+<td><strong>Not safe</strong>: guests panic 1 to 3 minutes after the move. Offline moves only</td>
+<td>ansible-quasarlab#369</td>
+</tr>
+<tr>
+<td>Proxmox</td>
+<td>A Terraform apply rebooted two staging VMs</td>
+<td>Incident, fix pending</td>
+<td>follow-up PR</td>
+</tr>
+<tr>
+<td>Proxmox</td>
+<td>PVE 9 prerequisites</td>
+<td>Merged</td>
+<td>ansible-quasarlab#354, #355, #356</td>
+</tr>
+<tr>
+<td>Proxmox</td>
+<td>PVE 9 on both hosts</td>
+<td>Done, both on 9.3.1</td>
+<td>ansible-quasarlab#356, #369, #370, #371, #373</td>
+</tr>
+<tr>
+<td>Proxmox</td>
+<td>pve_exporter failed after the upgrade (Python 3.13)</td>
+<td>Fixed</td>
+<td>ansible-quasarlab#371</td>
+</tr>
+<tr>
+<td>Kubernetes</td>
+<td>MetalLB IPs did not fail over from a powered-off node</td>
+<td>Mitigated by hand, durable fix in progress</td>
+<td>follow-up PR</td>
+</tr>
+<tr>
+<td>Kubernetes</td>
+<td>1.36.8 to 1.37.4</td>
+<td>Two of three nodes done</td>
+<td>ansible-quasarlab#358, k8s-argocd#324</td>
+</tr>
+<tr>
+<td>Networking</td>
+<td>Router migration parity</td>
+<td>Merged</td>
+<td>ansible-quasarlab#359, #360</td>
+</tr>
+<tr>
+<td>Networking</td>
+<td>Jellyfin playback pauses</td>
+<td>Root caused to single-stream WAN throughput</td>
+<td>ansible-quasarlab#366</td>
+</tr>
+<tr>
+<td>Process</td>
+<td>Three firing playbook failure alerts</td>
+<td>Open</td>
+<td>ansible-quasarlab#330 covers one</td>
+</tr>
+<tr>
+<td>Workstation</td>
+<td>Voice dictation and headset setup</td>
+<td>Configured</td>
+<td>none</td>
+</tr>
+</tbody>
+</table>
+<p>For scale: 196 pull requests were merged across the lab repos from 2026-12-01
+to 2026-12-16, 18 of them on the 16th. November had 20.</p>
+<table>
+<thead>
+<tr>
+<th>Repository</th>
+<th>Merged since 2026-12-01</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ansible-quasarlab</td>
+<td>112</td>
+</tr>
+<tr>
+<td>k8s-argocd</td>
+<td>54</td>
+</tr>
+<tr>
+<td>terraform-quasarlab</td>
+<td>20</td>
+</tr>
+<tr>
+<td>claude-config</td>
+<td>6</td>
+</tr>
+<tr>
+<td>truenas-config-backup</td>
+<td>3</td>
+</tr>
+<tr>
+<td>resume</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="observability-and-grafana">Observability and Grafana<a class="headerlink" href="#observability-and-grafana" title="Permanent link">&para;</a></h2>
+<h3 id="truenas-storage-dashboard-rendered-empty">TrueNAS storage dashboard rendered empty<a class="headerlink" href="#truenas-storage-dashboard-rendered-empty" title="Permanent link">&para;</a></h3>
+<p><strong>What we found.</strong> The TrueNAS storage and drive health dashboard showed no data
+in any panel. Its datasource variable had an empty <code>current</code> value. It was the
+only dashboard with no default at all, so its panels had nothing to resolve
+against.</p>
+<p><strong>Why it mattered.</strong> It is the dashboard for drive health, and the storage
+investigation below needed it.</p>
+<p><strong>What we did.</strong> k8s-argocd#323 set the default to the real Prometheus
+datasource.</p>
+<p><strong>Verification.</strong> Argo rolled the ConfigMap, and the Grafana API served the new
+JSON.</p>
+<p><strong>Status.</strong> Done.</p>
+<h3 id="thirteen-dashboards-pointed-at-a-datasource-that-no-longer-exists">Thirteen dashboards pointed at a datasource that no longer exists<a class="headerlink" href="#thirteen-dashboards-pointed-at-a-datasource-that-no-longer-exists" title="Permanent link">&para;</a></h3>
+<p><strong>What we found.</strong> 13 dashboards defaulted their datasource variable to
+<code>Prometheus-K8s</code>, a name that no longer exists. They only rendered because
+Grafana falls back to the default datasource.</p>
+<p><strong>Why it mattered.</strong> It is the same bug class as the empty dashboard. Any change
+to the default datasource would have blanked all 13.</p>
+<p><strong>What we did.</strong> k8s-argocd#326 pointed them all at the real datasource: 18
+lines in 13 files, with no query or panel changed.</p>
+<p><strong>Verification.</strong> Every dashboard JSON parses, the repo CI passed, and no file
+mentions the old name any more.</p>
+<p><strong>Status.</strong> Done.</p>
+<h3 id="a-per-vm-configuration-collector-and-dashboard">A per-VM configuration collector and dashboard<a class="headerlink" href="#a-per-vm-configuration-collector-and-dashboard" title="Permanent link">&para;</a></h3>
+<p><strong>What we found.</strong> Nothing showed how each VM is configured. The Proxmox
+exporter has no CPU type, machine type, BIOS, guest agent flag, bridge, VLAN or
+pending changes.</p>
+<p>We also hit a trap. <code>qm config &lt;id&gt;</code> without <code>--current</code> merges pending changes
+into its output. It reported a Kubernetes node as already on the new CPU type
+while the VM was still running the old one.</p>
+<p><strong>Why it mattered.</strong> The CPU type rollout below needed to see, per VM, what is
+actually running and what is only pending.</p>
+<p><strong>What we did.</strong></p>
+<ul>
+<li>ansible-quasarlab#365 adds a small collector on both Proxmox hosts.</li>
+<li>It runs every 5 minutes.</li>
+<li>It reads the guest config files directly: the top section is the running
+    config, and the <code>[PENDING]</code> section is what <code>qm pending</code> lists.</li>
+<li>It exports an allowlist of keys only. SSH keys, cloud-init passwords,
+    descriptions, IP config and SMBIOS never reach Prometheus, and a test
+    asserts that.</li>
+<li>k8s-argocd#325 adds the dashboard Platform / Proxmox guest configuration.
+  It also adds an Alertmanager alert for when the collector stops writing.</li>
+<li>Both merged, the collector first. Rather than wait for the hourly run, the
+  monitoring playbook ran once against the two Proxmox hosts only.</li>
+</ul>
+<p><strong>Verification.</strong> The run finished with no failures on either host, and the
+first scrape matched what we expected.</p>
+<table>
+<thead>
+<tr>
+<th>Host</th>
+<th>CPU type</th>
+<th>VMs, first scrape</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pve</td>
+<td>x86-64-v3</td>
+<td>12</td>
+</tr>
+<tr>
+<td>pve</td>
+<td>host</td>
+<td>5</td>
+</tr>
+<tr>
+<td>pve</td>
+<td>x86-64-v2-AES</td>
+<td>1</td>
+</tr>
+<tr>
+<td>pve2</td>
+<td>x86-64-v3</td>
+<td>8</td>
+</tr>
+<tr>
+<td>pve2</td>
+<td>host</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Status.</strong> Done.</p>
+<h3 id="leftovers-from-the-storage-plugin-swap">Leftovers from the storage plugin swap<a class="headerlink" href="#leftovers-from-the-storage-plugin-swap" title="Permanent link">&para;</a></h3>
+<p><strong>What we found.</strong> Metrics, an alert and panels for the retired iSCSI storage
+were still there. So was an OpenSearch datasource for Wazuh that cannot work,
+because the indexer listens on localhost by design.</p>
+<p><strong>What we did.</strong></p>
+<ul>
+<li>ansible-quasarlab#352 dropped the old metrics.</li>
+<li>k8s-argocd#321 retired the alert and the panels.</li>
+<li>k8s-argocd#322 removed the datasource.</li>
+</ul>
+<p><strong>Status.</strong> Done.</p>
+<hr />
+<h2 id="storage-and-the-nas">Storage and the NAS<a class="headerlink" href="#storage-and-the-nas" title="Permanent link">&para;</a></h2>
+<h3 id="one-mirror-with-a-write-latency-tail">One mirror with a write latency tail<a class="headerlink" href="#one-mirror-with-a-write-latency-tail" title="Permanent link">&para;</a></h3>
+<p><strong>What we found.</strong> The ZFS vdev latency alert fired on one mirror of the main
+pool. That mirror is two Inland 4TB SATA SSDs from one production batch.</p>
+<table>
+<thead>
+<tr>
+<th>Measure</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mirror write p99 since 2026-12-14</td>
+<td>0.66 to 0.84 s</td>
+</tr>
+<tr>
+<td>The same, before</td>
+<td>0.04 to 0.30 s</td>
+</tr>
+<tr>
+<td>Sibling mirrors</td>
+<td>about 10 ms</td>
+</tr>
+<tr>
+<td>Device mean await</td>
+<td>1 to 4 ms, normal</td>
+</tr>
+<tr>
+<td>Writes slower than 67 ms, the two drives</td>
+<td>0.54% and 0.69%</td>
+</tr>
+<tr>
+<td>The same, every other drive</td>
+<td>0.02 to 0.10%</td>
+</tr>
+<tr>
+<td>SATA link resets, the two drives</td>
+<td>332 each</td>
+</tr>
+<tr>
+<td>The same, the other drives</td>
+<td>6</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>SMART is clean: wear 1%, no CRC errors.</li>
+<li>Ruled out: cable, slot, allocator, TRIM and scrub.</li>
+<li>The vendor has no firmware update.</li>
+<li>The drive is a white-label QLC model with a Realtek controller.</li>
+</ul>
+<p><strong>Why it mattered.</strong> Three other drives of the same model had already died in
+this NAS. VM disks and the Kubernetes NFS share lived on the pool (they moved
+off it on 2026-12-17, see the <a href="../2026-12-17-tank-split/">tank split</a>).</p>
+<p><strong>What we did.</strong></p>
+<ul>
+<li>Decided to replace all five drives of that model, and never to mirror two of
+  them together again.</li>
+<li>Kept the alert, since it is telling the truth, with no silence.</li>
+<li>Added the findings to the RMA issue, ansible-quasarlab#193.</li>
+</ul>
+<p><strong>Status.</strong> The drives come out on an on-site visit, described below.</p>
+<h3 id="capacity-map-and-a-two-pool-design">Capacity map and a two-pool design<a class="headerlink" href="#capacity-map-and-a-two-pool-design" title="Permanent link">&para;</a></h3>
+<p><strong>What we found.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Size</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Main pool, total</td>
+<td>14.7T</td>
+</tr>
+<tr>
+<td>Main pool, allocated</td>
+<td>5.06T</td>
+</tr>
+<tr>
+<td>Media</td>
+<td>4.66T, 92% of the data</td>
+</tr>
+<tr>
+<td>VM disks</td>
+<td>about 300G used of 1.7T provisioned</td>
+</tr>
+<tr>
+<td>Kubernetes share</td>
+<td>51G: 14G live, 37G snapshots</td>
+</tr>
+</tbody>
+</table>
+<p>One 4TB NVMe drive is the pool's log device and uses only 108M of it. A second
+4TB NVMe drive sits unused.</p>
+<p><strong>Why it mattered.</strong> Small synchronous writes from VMs and Kubernetes share a
+pool with bulk media and slow QLC drives. The two NVMe drives can carry the
+latency-sensitive data on their own.</p>
+<p><strong>What we did.</strong> Planned only. Everything is merge-inert behind a feature flag.</p>
+<ul>
+<li>A new pool, <code>flash</code>, starts on the unused NVMe drive alone. It gets VM disks,
+  ISOs and the Kubernetes share, a new iSCSI target and a new Proxmox storage.</li>
+<li>It replicates nightly back to the main pool.</li>
+<li>The log NVMe joins as a mirror only after VMs and Kubernetes have left the
+  main pool.</li>
+<li>The main pool then shrinks with <code>zpool remove</code> of two mirrors, to about 7.2T
+  at about 66% full.</li>
+<li>PRs:</li>
+<li>ansible-quasarlab#361, multi-storage support in the Proxmox role;</li>
+<li>ansible-quasarlab#362, the runbook;</li>
+<li>ansible-quasarlab#363, the NAS side.</li>
+<li>Two bugs surfaced in review of #363:</li>
+<li>Lint flagged 19 role variables without the role prefix.</li>
+<li>The gate for removing the log device checked whether the old datasets
+    existed. Leftover copies always exist, so the gate could never open. It now
+    measures sync write activity instead.</li>
+</ul>
+<p><strong>Verification.</strong> #363 has 31 tests, the full suite passed 2179, and CI is green.</p>
+<p><strong>Status.</strong> Done on 2026-12-17: see the <a href="../2026-12-17-tank-split/">tank split</a>.
+terraform-quasarlab#58 merged in that window.</p>
+<h3 id="on-site-drive-swap-plan">On-site drive swap plan<a class="headerlink" href="#on-site-drive-swap-plan" title="Permanent link">&para;</a></h3>
+<p><strong>What we found.</strong> Four of the five drives can be pulled once their mirrors are
+removed from the pool. The fifth shares a mirror with a healthy drive, so it
+needs a replacement first.</p>
+<p><strong>What we did.</strong> Wrote the on-site steps into the runbook:</p>
+<ol>
+<li>Do the remote prerequisites first: data moved, log device removed, two
+   mirrors removed.</li>
+<li>Pull four bays.</li>
+<li>For the fifth, buy one 4TB TLC SATA SSD before the trip. Run a
+   <code>pool.replace</code>, wait for the resilver of about 2.3T (1.5 to 2.5 hours), then
+   pull.</li>
+</ol>
+<p><strong>Status.</strong> If the windows slip, the pulls wait for the next trip.</p>
+<hr />
+<h2 id="proxmox-and-vms">Proxmox and VMs<a class="headerlink" href="#proxmox-and-vms" title="Permanent link">&para;</a></h2>
+<h3 id="cpu-type-host-to-x86-64-v3">CPU type <code>host</code> to <code>x86-64-v3</code><a class="headerlink" href="#cpu-type-host-to-x86-64-v3" title="Permanent link">&para;</a></h3>
+<p><strong>What we found.</strong></p>
+<ul>
+<li>Every VM ran with <code>cpu: host</code>.</li>
+<li>One host is an Intel Xeon E5 v3 and the other an AMD Ryzen 9 5950X. With
+  <code>host</code>, a VM cannot live-migrate between them.</li>
+<li>The maintenance planner refused to plan the second host at all, because the
+  management VM could not move.</li>
+</ul>
+<p><strong>Why it mattered.</strong> Without live migration, every host window means shutting
+guests down. <code>x86-64-v3</code> still gives the guests AVX2, FMA and BMI2.</p>
+<p><strong>Correction.</strong> The CPU type change does not make live migration between the
+two vendors safe; see the correction at the top. It stays, because it costs
+nothing and keeps the instruction set identical on both hosts.</p>
+<p><strong>What we did.</strong></p>
+<ul>
+<li>terraform-quasarlab#59 changed the VM module default to <code>x86-64-v3</code> and was
+  applied stack by stack. 14 VMs changed, and nothing was added or destroyed.</li>
+<li>ansible-quasarlab#364 covers the VMs Terraform does not manage, and the
+  templates. Stopped VMs and templates needed nothing more. Five running VMs
+  had the change pending.</li>
+<li><code>qm reboot</code> applies a pending change. A reboot from inside the guest does not.
+  Each VM was rebooted on its own, with Alertmanager silences:</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>VM</th>
+<th>Downtime</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pbs2</td>
+<td>34 s</td>
+</tr>
+<tr>
+<td>pbs1</td>
+<td>50 s</td>
+</tr>
+<tr>
+<td>llm1</td>
+<td>38 s</td>
+</tr>
+<tr>
+<td>wazuh</td>
+<td>27 s</td>
+</tr>
+<tr>
+<td>authentik</td>
+<td>23 s</td>
+</tr>
+<tr>
+<td>jellyfin</td>
+<td>23 s</td>
+</tr>
+<tr>
+<td>nginx1</td>
+<td>24 s</td>
+</tr>
+<tr>
+<td>nginx2</td>
+<td>31 s</td>
+</tr>
+<tr>
+<td>uptime-kuma</td>
+<td>46 s</td>
+</tr>
+<tr>
+<td>musicbot</td>
+<td>36 s</td>
+</tr>
+<tr>
+<td>timescaleDB</td>
+<td>38 s</td>
+</tr>
+<tr>
+<td>postgresql</td>
+<td>38 s</td>
+</tr>
+<tr>
+<td>npm</td>
+<td>41 s</td>
+</tr>
+<tr>
+<td>command-center1</td>
+<td>about 30 s to SSH</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>None needed a forced stop.</li>
+<li>The Kubernetes API VIP stayed up through the nginx pair: one held it while the
+  other rebooted.</li>
+<li>The Kubernetes nodes take their reboot inside the 1.37 drains, so each node is
+  drained once.</li>
+</ul>
+<p><strong>Verification.</strong> Every guest shows the new type in <code>qm config --current</code>, with
+nothing pending, and has a fresh uptime. Inside a Kubernetes node, the guest
+flags list avx2, fma, bmi2 and movbe.</p>
+<p><strong>Status.</strong> One Kubernetes node is left, and it goes inside its drain. The
+reboot procedure's health check for the nginx pair should test the haproxy port.
+Neither VM serves 80 or 443.</p>
+<h3 id="incident-a-terraform-apply-rebooted-two-staging-vms">Incident: a Terraform apply rebooted two staging VMs<a class="headerlink" href="#incident-a-terraform-apply-rebooted-two-staging-vms" title="Permanent link">&para;</a></h3>
+<p><strong>What we found.</strong> Applying the CPU change rebooted two OPNsense staging VMs.
+Their stack does not set <code>automatic_reboot = false</code>, so it gets the provider
+default, <code>true</code>. The shared VM module already sets <code>false</code>.</p>
+<p><strong>Why it mattered.</strong> On a production stack, the same apply would have rebooted
+production VMs outside any window.</p>
+<p><strong>What we did.</strong> Both came back on the new type, and the incident went into the
+ledger.</p>
+<p><strong>Status.</strong> A PR sets <code>automatic_reboot = false</code> on that stack.</p>
+<h3 id="live-migration-between-intel-and-amd">Live migration between Intel and AMD<a class="headerlink" href="#live-migration-between-intel-and-amd" title="Permanent link">&para;</a></h3>
+<div class="admonition failure">
+<p class="admonition-title">Superseded the same day</p>
+<p>The conclusion of this section was wrong. The test below watched the guest
+for seconds, and the failure takes minutes. Later that day, guests moved
+live between the hosts kernel-panicked within 1 to 3 minutes. See
+<a href="#incident-cross-vendor-live-migration-panics">Incident: cross-vendor live migration panics</a>
+below. The original text is kept as it was written.</p>
+</div>
+<p><strong>What we found.</strong> It was not known whether a live move between the two hosts
+would work on the new CPU type.</p>
+<p><strong>What we did.</strong> Moved authentik from pve2 to pve and back with
+<code>qm migrate --online</code>, pinging it the whole time.</p>
+<table>
+<thead>
+<tr>
+<th>Direction</th>
+<th>Duration</th>
+<th>Transfer speed</th>
+<th>Pause</th>
+<th>Pings lost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pve2 to pve</td>
+<td>15 s</td>
+<td>514 MiB/s</td>
+<td>84 ms</td>
+<td>0</td>
+</tr>
+<tr>
+<td>pve to pve2</td>
+<td>17 s</td>
+<td>411 MiB/s</td>
+<td>73 ms</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Verification.</strong> The health endpoint returned 200 afterwards, and the guest
+shows a single boot. Note that <code>qm status</code> uptime is the age of the local QEMU
+process, so it resets on every migration even though the guest did not restart.</p>
+<p><strong>Status, as written at the time.</strong> Done. Host windows can now move guests
+instead of stopping them. <strong>Wrong: see the incident below.</strong></p>
+<h3 id="rebooting-the-management-vm-without-losing-the-agent-sessions">Rebooting the management VM without losing the agent sessions<a class="headerlink" href="#rebooting-the-management-vm-without-losing-the-agent-sessions" title="Permanent link">&para;</a></h3>
+<p><strong>What we found.</strong> command-center1 runs the terminal workspace manager and all
+the long-running agent sessions. A careless reboot would cut every one of them.</p>
+<p><strong>What we did.</strong></p>
+<ul>
+<li>Waited until no session was working.</li>
+<li>Saved the layout and the session list.</li>
+<li>Stopped every watcher pointed at the VM.</li>
+<li>Ran <code>qm reboot</code> from the hypervisor directly, not through the VM itself.</li>
+</ul>
+<p><strong>Verification.</strong></p>
+<ul>
+<li>SSH was back in about 30 seconds, on the new CPU type.</li>
+<li>No systemd unit failed.</li>
+<li>The workspace manager restored all 15 workspaces by itself and resumed every
+  agent session by its original id. No context was lost.</li>
+</ul>
+<p><strong>Status.</strong> Done.</p>
+<h3 id="pve-9-prerequisites">PVE 9 prerequisites<a class="headerlink" href="#pve-9-prerequisites" title="Permanent link">&para;</a></h3>
+<p><strong>What we did.</strong></p>
+<ul>
+<li>ansible-quasarlab#354 dropped the retired storage from the evacuation logic.</li>
+<li>ansible-quasarlab#355 retargeted the boot gate from the NAS REST API, which
+  TrueNAS is removing, to its WebSocket API and the iSCSI port.</li>
+<li>ansible-quasarlab#356 is the runbook for the pve2 window.</li>
+</ul>
+<p><strong>Verification.</strong> The boot gate was checked live on both hosts.</p>
+<p><strong>Status.</strong> Merged.</p>
+<h3 id="pve-9-window-for-pve2-plan-and-decisions">PVE 9 window for pve2: plan and decisions<a class="headerlink" href="#pve-9-window-for-pve2-plan-and-decisions" title="Permanent link">&para;</a></h3>
+<p><strong>What we found.</strong></p>
+<ul>
+<li>The preflight is clean apart from known items:</li>
+<li>a <code>systemd-boot</code> package to remove;</li>
+<li>an NVIDIA driver to purge;</li>
+<li>one API role check that stays failing by design until both hosts run 9.</li>
+<li>pve has 125G of memory with 85G free.</li>
+</ul>
+<p><strong>What we did.</strong> The upgrade order is pve2 first, and the window was approved.</p>
+<ul>
+<li><strong>Live-migrated to pve:</strong> (superseded: this is the step that failed, see the
+  incident below) the management VM with its local disk, jellyfin,
+  wazuh, authentik, and one Kubernetes node after its drain.</li>
+<li><strong>Down for the window:</strong> the second Kubernetes node on pve2, drained first,
+  plus nginx2 and pbs2. nginx1 keeps the VIP, and etcd keeps two of three
+  members throughout.</li>
+<li><strong>llm1 is shut down for the window.</strong> It is configured for 48G but was using
+  about 11G. A model load mid-window could have run pve out of memory. Without
+  it, pve peaks around 78G.</li>
+<li><strong>Moving guests back</strong> from PVE 8 to PVE 9 is supported live by Proxmox.
+  Only 9 to 8 is not. (Moot here: between these two hosts every move is now
+  offline.)</li>
+<li><strong>Silences</strong> cover the host and every guest that moves or goes down, for
+  three hours. Playbook failure alerts are excluded, so they still fire.</li>
+<li><strong>Ansible timers</strong> are paused right before the first step.</li>
+</ul>
+<p><strong>Status.</strong> The window starts after the Kubernetes upgrade finishes. pve gets
+its own window later. Both windows ran the same evening; see below.</p>
+<h3 id="incident-cross-vendor-live-migration-panics">Incident: cross-vendor live migration panics<a class="headerlink" href="#incident-cross-vendor-live-migration-panics" title="Permanent link">&para;</a></h3>
+<p><strong>What we found.</strong> In the pve2 window, guests were live-migrated from pve2
+(AMD) to pve (Intel), all on <code>x86-64-v3</code>. Every migration task finished
+cleanly with about 50 ms of pause. Within 1 to 3 minutes, five guests hung or
+kernel-panicked on pve: the management VM, authentik, wazuh, jellyfin and a
+Kubernetes node. The panic was <code>RIP kvm_kick_cpu+0x61</code>.</p>
+<p><strong>Why.</strong> A Linux guest on KVM patches its hypercalls at boot to the native
+instruction of its CPU vendor: <code>VMMCALL</code> on AMD, <code>VMCALL</code> on Intel. On the
+other vendor KVM tries to rewrite that instruction, and the guest's kernel text
+is read-only, so the rewrite faults. The hypercall in use is the paravirtual
+spinlock kick, which PVE enables by default. It fails in both directions. The
+earlier authentik round trip survived by luck.</p>
+<p><strong>What we did.</strong></p>
+<ul>
+<li>Reset the five guests with <code>qm reset</code>. <code>qm reboot</code> and <code>qm shutdown</code> timed
+  out, because the guest agent died with the kernel.</li>
+<li>Stopped every live migration. From then on, every move between the hosts was
+  offline: shut down, <code>qm migrate</code>, start. The disks are shared, so each move
+  takes 1 to 2 seconds and each guest is down about 1.5 minutes.</li>
+<li>HA guests move with an HA relocate, never with HA maintenance mode, which
+  live-migrates.</li>
+<li>"Live migrate and reboot straight away" was rejected too: the panic can come
+  first.</li>
+<li>ansible-quasarlab#369 removed the cross-vendor live path from the maintenance
+  window automation, with a test guarding it, and rewrote the PVE 9 runbook.</li>
+</ul>
+<p><strong>Status.</strong> Rule in force: moves between pve and pve2 are offline only. Full
+writeup:
+<a href="../../incidents/2026-12-16-cross-vendor-live-migration-panic/">the cross-vendor live migration incident</a>.</p>
+<h3 id="pve-9-on-both-hosts">PVE 9 on both hosts<a class="headerlink" href="#pve-9-on-both-hosts" title="Permanent link">&para;</a></h3>
+<p><strong>What we did.</strong></p>
+<ul>
+<li><strong>pve2 first.</strong> Guests left by offline moves, then a root LVM snapshot for
+  rollback, Debian sources moved to trixie, and a full upgrade of about 1,130
+  packages with no dpkg errors. pve2 rebooted onto PVE 9.3.1 with kernel 7.0,
+  and pve stayed quorate throughout.</li>
+<li>The guests went back to pve2 offline, the Kubernetes nodes one at a time,
+  each drained first and checked after: etcd 3 of 3, every gate passed.</li>
+<li>pve2 was accepted, and its rollback snapshot removed.</li>
+<li><strong>Then pve.</strong> The same steps, with the guests moved offline in one batch to
+  pve2, about 1.5 minutes down each. The Kubernetes node on pve stayed in place
+  and went down for the window, so etcd ran on two of three members and no two
+  nodes were ever down together.</li>
+<li>pve rebooted onto PVE 9.3.1, and the remaining guests started.</li>
+</ul>
+<p><strong>Problems found and fixed in code.</strong></p>
+<ul>
+<li>open-iscsi tried to log in before the storage network answered, a boot race
+  that trixie exposed. ansible-quasarlab#370 makes it wait for the NAS.</li>
+<li>pve_exporter failed on both hosts, below.</li>
+<li>An unused libvirt install was left half-upgraded on pve. ansible-quasarlab#373
+  removes it.</li>
+</ul>
+<p><strong>Verification.</strong> Both hosts on PVE 9.3.1, quorum 3 of 3 with the QDevice, no
+failed systemd units on either host, every guest back and its agent
+answering, all three Kubernetes nodes Ready.</p>
+<p><strong>Status.</strong> Done.</p>
+<h3 id="pve_exporter-broke-on-python-313">pve_exporter broke on Python 3.13<a class="headerlink" href="#pve_exporter-broke-on-python-313" title="Permanent link">&para;</a></h3>
+<p><strong>What we found.</strong> After each host's upgrade, the Proxmox exporter failed with
+<code>ModuleNotFoundError</code>. It is installed with pipx into a virtual environment
+built on the system Python. Debian 13 moved the system Python from 3.11 to
+3.13, so the environment pointed at an interpreter that had none of its
+packages. The role only installed when the binary was missing, so it never
+noticed. The Proxmox metrics for that host stopped.</p>
+<p><strong>What we did.</strong> ansible-quasarlab#371 compares the system Python's minor
+version with the version recorded in the environment's own <code>pyvenv.cfg</code>, and
+reinstalls only when they differ. A healthy host stays unchanged. The
+monitoring playbook then ran once per host.</p>
+<p><strong>Verification.</strong> 12 tests drive the role's real expressions, and all 12 fail
+against the old role. After the runs, pve_exporter is active on both hosts and
+Prometheus has about 1,100 <code>pve_</code> series per host again.</p>
+<p><strong>Status.</strong> Done.</p>
+<hr />
+<h2 id="kubernetes">Kubernetes<a class="headerlink" href="#kubernetes" title="Permanent link">&para;</a></h2>
+<h3 id="1368-to-1374">1.36.8 to 1.37.4<a class="headerlink" href="#1368-to-1374" title="Permanent link">&para;</a></h3>
+<p><strong>What we found.</strong> The cluster was ready. etcd and Calico had been upgraded the
+day before, and ansible-quasarlab#358 carries the version pin and the runbook.</p>
+<p><strong>What we did.</strong></p>
+<ul>
+<li>One node at a time, each with a fresh off-node etcd snapshot first.</li>
+<li>Each node's CPU reboot is folded into its drain: kubeadm and kubelet, then
+  <code>qm reboot</code> while still cordoned, then verify, then uncordon.</li>
+<li>Before the last node, k8s-argocd#324 scaled six SQLite apps on NFS to zero,
+  because they must never be evicted mid-write. A PR scales them back after.</li>
+</ul>
+<p><strong>Verification.</strong> The first two nodes finished cleanly:</p>
+<ul>
+<li>v1.37.4, etcd 3.7.0, a cold boot onto the new CPU type;</li>
+<li>etcd 3 of 3, uncordoned;</li>
+<li>0 failures in 30 VIP probes, every gate passed, every pod back.</li>
+</ul>
+<p><strong>Status.</strong> The last node and the scale-back PR were still to come at the time
+of writing.</p>
+<h3 id="metallb-did-not-fail-over-from-a-powered-off-node">MetalLB did not fail over from a powered-off node<a class="headerlink" href="#metallb-did-not-fail-over-from-a-powered-off-node" title="Permanent link">&para;</a></h3>
+<p><strong>What we found.</strong> In the pve2 window, one Kubernetes node was powered off.
+Five LoadBalancer IPs stayed assigned to it and stopped answering ARP, so those
+services were unreachable from the LAN.</p>
+<p>MetalLB's speakers run without memberlist, its fast dead-node detection. Each
+speaker then decides who owns an IP from the Node objects alone. A powered-off
+node's Node object kept its network condition at "available", because nothing
+clears that on a power-off, so every speaker still picked the dead node.
+Restarting the speakers did not help, which pointed at the node condition and
+not the pods.</p>
+<p><strong>What we did.</strong></p>
+<ul>
+<li>Set the node's <code>NetworkUnavailable</code> condition to true by hand. Within 20
+  seconds the five IPs moved to live nodes and answered again.</li>
+<li>For every later planned shutdown, the condition was set before the shutdown
+  and cleared once the node was back.</li>
+</ul>
+<p><strong>Status.</strong> Mitigated. The durable fix is to enable memberlist in the MetalLB
+values, so an IP fails over in seconds without anyone touching the node. Until
+then, an unplanned node loss leaves its IPs dark.</p>
+<h3 id="a-false-stop-from-the-gate-script">A false STOP from the gate script<a class="headerlink" href="#a-false-stop-from-the-gate-script" title="Permanent link">&para;</a></h3>
+<p><strong>What we found.</strong> The upgrade script stopped with "etcd not 3/3 after kubelet
+restart". etcd was in fact healthy, 3 of 3.</p>
+<p>The check piped the gate script into <code>grep</code> under <code>pipefail</code>. The gate script
+exits 1 while a node is cordoned, so the check could never pass at that point.</p>
+<p><strong>What we did.</strong> Verified etcd, every API server's <code>/readyz</code>, the VIP and Argo
+by hand, cleared the STOP and carried on.</p>
+<p><strong>Status.</strong> The check should read the etcd member count without relying on the
+gate script's exit code while a node is cordoned.</p>
+<hr />
+<h2 id="networking-and-the-edge">Networking and the edge<a class="headerlink" href="#networking-and-the-edge" title="Permanent link">&para;</a></h2>
+<h3 id="router-migration-parity">Router migration parity<a class="headerlink" href="#router-migration-parity" title="Permanent link">&para;</a></h3>
+<p><strong>What we did.</strong> ansible-quasarlab#359 compared 78 objects between the current
+router and the OPNsense configuration in code:</p>
+<ul>
+<li>40 match;</li>
+<li>21 are mapped;</li>
+<li>12 are dropped, each with a reason;</li>
+<li>5 are fixed.</li>
+</ul>
+<p>One of the fixes: the role had never created port forwards, because of a
+whitespace bug in a Jinja <code>{% set %}</code>. ansible-quasarlab#360 added a router
+version reader that works with either router.</p>
+<p><strong>Status.</strong> One operator tool lives outside any repo. It must be ported or
+retired before the cut-over.</p>
+<h3 id="jellyfin-playback-pauses">Jellyfin playback pauses<a class="headerlink" href="#jellyfin-playback-pauses" title="Permanent link">&para;</a></h3>
+<p><strong>What we found.</strong> One evening a 4K film paused for one or two seconds at a
+time. The player was a browser, streaming over the internet from the lab to
+another city through the reverse proxy.</p>
+<p>The file was HEVC 10-bit with Dolby Vision. It averages 16.8 Mbps, and its six
+second chunks peak at about 59 Mbps. Jellyfin sent the video untouched and only
+converted the 7.1 audio to stereo.</p>
+<table>
+<thead>
+<tr>
+<th>Measure</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Per-chunk delivery to the client</td>
+<td>minimum 25 Mbps, median 59 Mbps</td>
+</tr>
+<tr>
+<td>Chunks that took longer to arrive than to play</td>
+<td>6</td>
+</tr>
+<tr>
+<td>Further chunks near that limit</td>
+<td>about 30, in one 20 minute stretch</td>
+</tr>
+<tr>
+<td>Jellyfin VM CPU while streaming</td>
+<td>about 2.5%</td>
+</tr>
+<tr>
+<td>Stream speed on the server</td>
+<td>9.6 to 33 times real time</td>
+</tr>
+<tr>
+<td>Round trip, client to lab</td>
+<td>86 ms</td>
+</tr>
+<tr>
+<td>One TCP stream, lab to client, three runs</td>
+<td>85, 91 and 121 Mbps</td>
+</tr>
+<tr>
+<td>Lab uplink</td>
+<td>1 Gbps symmetric fiber</td>
+</tr>
+<tr>
+<td>Client Wi-Fi link</td>
+<td>Wi-Fi 5, 702 Mbps</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>There were no errors in the Jellyfin or proxy logs.</li>
+<li>An image-based (PGS) subtitle was picked once. It forced a software 4K
+  burn-in transcode for about a minute, the only CPU spike of the evening.</li>
+<li>The proxy used the default congestion control, <code>cubic</code>.</li>
+</ul>
+<p><strong>Why it mattered.</strong> The pauses were the browser buffer running dry on chunks
+that arrived slower than real time.</p>
+<ul>
+<li>Not the server CPU, the storage or NFS.</li>
+<li>Not raw bandwidth on either end.</li>
+<li>The limit was one long-distance TCP connection with default tuning.</li>
+</ul>
+<p><strong>What we did.</strong></p>
+<ul>
+<li>ansible-quasarlab#366 turns on BBR with the <code>fq</code> qdisc on the reverse proxy
+  VM through the baseline role, and records the decision.</li>
+<li>Recommended for remote viewing:</li>
+<li>use Jellyfin Media Player or Infuse, which buffer far more than a browser;</li>
+<li>prefer SRT subtitles over PGS;</li>
+<li>keep 1080p versions at 8 to 10 Mbps of the 4K films watched away from home.</li>
+</ul>
+<p><strong>Status.</strong> Repeat the single-stream test after BBR is live. Keep the Jellyfin
+VM on <code>x86-64-v3</code>: it already exposes AVX2. (The original text said <code>host</code>
+would break live migration; live migration between the two hosts is not safe
+on either CPU type, see the correction at the top.)</p>
+<h3 id="a-changed-ssh-host-key">A changed SSH host key<a class="headerlink" href="#a-changed-ssh-host-key" title="Permanent link">&para;</a></h3>
+<p><strong>What we found.</strong> SSH from the laptop to the reverse proxy VM failed host key
+verification. The VM's host keys date from an earlier rebuild, after the laptop
+had saved the old key. A reboot does not change host keys.</p>
+<p><strong>What we did.</strong> Nothing. Nobody bypassed the check, and the investigation used
+the proxy logs in Loki instead.</p>
+<p><strong>Status.</strong> The operator confirms the rebuild before replacing the saved key.
+That is the point of the check.</p>
+<hr />
+<h2 id="process">Process<a class="headerlink" href="#process" title="Permanent link">&para;</a></h2>
+<h3 id="three-firing-playbook-failure-alerts">Three firing playbook failure alerts<a class="headerlink" href="#three-firing-playbook-failure-alerts" title="Permanent link">&para;</a></h3>
+<p><strong>What we found.</strong> Three alerts were firing, all from before the session:</p>
+<ul>
+<li>The standalone maintenance window. It failed on an empty <code>delegate_to</code> in a
+  skipped task. ansible-quasarlab#330 fixes it, and the alert clears at the next
+  run.</li>
+<li>The Kubernetes maintenance window, probably the same bug. Not confirmed.</li>
+<li>The Wazuh playbook. New, not yet investigated.</li>
+</ul>
+<p><strong>What we did.</strong> Kept them firing. Window silences never cover playbook
+failures.</p>
+<p><strong>Status.</strong> Look at the last two after the pve2 window.</p>
+<h3 id="working-patterns-that-held-up">Working patterns that held up<a class="headerlink" href="#working-patterns-that-held-up" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Long reboots and migrations ran from the laptop straight to the hypervisors.
+  A reboot of the management VM could not cut them.</li>
+<li>Every step got a line in a shared ledger, and every PR merged only on green
+  CI.</li>
+<li>Background watchers polled the ledger. A timestamp filter needs the trailing
+  <code>Z</code> and a date guard, or it trips on the header row.</li>
+</ul>
+<hr />
+<h2 id="workstation-and-voice">Workstation and voice<a class="headerlink" href="#workstation-and-voice" title="Permanent link">&para;</a></h2>
+<p><strong>What we found.</strong> The session moved to the desktop app to work by voice.
+Speech recognition garbled sentences, and the first word of each spoken reply
+was clipped.</p>
+<p><strong>What we did.</strong></p>
+<ul>
+<li>Installed the headset vendor's app.</li>
+<li>Turned off Windows audio enhancements on the headset microphone, which fixed
+  recognition.</li>
+<li>Turned off on-head detection, but the clipping stayed. It comes from the
+  wireless link waking up: quiet background audio reduces it, and a wired
+  connection removes it.</li>
+<li>Kept the boom-arm mute, a headset-level mute that works in every app.</li>
+</ul>
+<p><strong>Status.</strong> Done.</p>
+<hr />
+<h2 id="open-items">Open items<a class="headerlink" href="#open-items" title="Permanent link">&para;</a></h2>
+<p><strong>Operator actions:</strong></p>
+<ul>
+<li>Buy one 4TB TLC SATA SSD before the on-site trip.</li>
+<li>Send the RMAs for the failed and failing SSDs.</li>
+<li>Add the token Renovate needs, then merge its three PRs.</li>
+<li>Port or retire the out-of-repo router tool before the cut-over.</li>
+<li>Rotate the NAS admin password.</li>
+<li>Give the home dashboard a read-only NAS API key.</li>
+<li>Confirm the proxy VM rebuild, then refresh the saved host key.</li>
+</ul>
+<p><strong>Pending work:</strong></p>
+<ul>
+<li>Kubernetes 1.37.4 on the last node, then scale the SQLite apps back.</li>
+<li>The <code>automatic_reboot = false</code> fix for the staging stack.</li>
+<li>The pve2 and pve PVE 9 windows are done (both on 9.3.1). Next, the storage
+  split, with terraform-quasarlab#58 inside it.</li>
+<li>Enable MetalLB memberlist, so a powered-off node's IPs fail over by
+  themselves.</li>
+<li>The on-site drive pulls.</li>
+<li>The two uninvestigated playbook failure alerts.</li>
+<li>The nginx health check and the false-STOP gate check.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        <div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/mithr4ndir" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8M97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "../..", "features": ["navigation.instant", "navigation.tracking", "navigation.tabs", "navigation.sections", "navigation.indexes", "navigation.top", "search.suggest", "search.highlight", "content.code.copy", "content.code.annotate", "content.action.edit", "toc.follow"], "search": "../../assets/javascripts/workers/search.6ce7567c.min.js", "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.83f73b43.min.js"></script>
+      
+    
+  </body>
+</html>
