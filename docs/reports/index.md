@@ -14,4 +14,5 @@ Format for every item:
 
 ## Index, newest first
 
+- [2026-12-17 Tank split: VM disks and Kubernetes storage move to an NVMe mirror](2026-12-17-tank-split.md)
 - [2026-12-16 Upgrade session: CPU type, live migration, Kubernetes 1.37, storage and a Jellyfin stall](2026-12-16-upgrade-session.md)

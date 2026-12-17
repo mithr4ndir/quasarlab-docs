@@ -109,6 +109,7 @@ nav:
       - PVE 8 to 9 upgrade: runbooks/pve8-to-pve9-upgrade.md
   - Reports:
       - reports/index.md
+      - "2026-12-17 Tank split": reports/2026-12-17-tank-split.md
       - "2026-12-16 Upgrade session": reports/2026-12-16-upgrade-session.md
   - AI Case Studies:
       - ai-case-studies/index.md

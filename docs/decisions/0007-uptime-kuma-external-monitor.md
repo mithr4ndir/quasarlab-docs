@@ -49,7 +49,9 @@ domain with what it watches.**
   monitor of last resort must be repairable during the outage it is
   reporting.
 - **Its NFS check does real work.** A `kuma-nfs-probe.timer` reads a sentinel
-  file on `192.168.1.15:/mnt/tank/k8s` every 60 seconds and pushes the result
+  file on the NAS's Kubernetes NFS export (`/mnt/flash/k8s` since the
+  [2026-12-17 tank split](../reports/2026-12-17-tank-split.md), `/mnt/tank/k8s`
+  before) every 60 seconds and pushes the result
   to a Kuma push monitor. It does not ask a service whether it feels well.
 
 ```mermaid

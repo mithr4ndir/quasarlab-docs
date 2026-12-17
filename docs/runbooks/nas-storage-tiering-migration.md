@@ -5,6 +5,11 @@ VM disks and Kubernetes PVCs onto an NVMe mirror, leave bulk data on SATA,
 and stop wasting two SN850X on a SLOG that holds 11 MiB and an L2ARC that
 costs more ARC than it returns.
 
+!!! success "Executed on 2026-12-17 as the tank split"
+    VM disks and the Kubernetes share now live on the NVMe mirror `flash`,
+    including `tank/k8s`, which this page kept on `tank`. The window followed a
+    later plan; see the [2026-12-17 tank split](../reports/2026-12-17-tank-split.md).
+
 !!! warning "Stages 3 and 4 are superseded. Use the NVMe tiering runbook."
     Stage 3 (retire the SLOG) rests on a premise that measurement refutes, and
     stage 4 (rebalance `tank`) is **cancelled** in favour of the RMA. Stage 2

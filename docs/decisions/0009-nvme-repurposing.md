@@ -6,6 +6,11 @@ and 4, and amends step 2.
 **Measurements taken:** 2026-10-07, read-only, against `192.168.1.15`,
 `192.168.1.10` and the Kubernetes API.
 
+!!! success "Executed on 2026-12-17 as the tank split"
+    VM disks and the Kubernetes share now live on the NVMe mirror `flash`,
+    including `tank/k8s`, which this page kept on `tank`. The window followed a
+    later plan; see the [2026-12-17 tank split](../reports/2026-12-17-tank-split.md).
+
 ## The question
 
 The NAS holds two 4 TB WD_BLACK SN850X. One is `tank`'s SLOG, one is idle

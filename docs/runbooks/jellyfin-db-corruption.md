@@ -96,10 +96,10 @@ There is **no automated app-level Jellyfin backup** in the lab today (gap, see P
    sudo -u jellyfin cp -a /var/lib/jellyfin/backups/<chosen>.db /var/lib/jellyfin/data/jellyfin.db
    sudo rm -f /var/lib/jellyfin/data/jellyfin.db-wal /var/lib/jellyfin/data/jellyfin.db-shm
    ```
-2. **TrueNAS ZFS snapshot of the VM disk.** VM 115's disk is an iSCSI zvol at `tank/proxmox_zfs_vms/vm-115-disk-0`. A snapshot rollback is whole-disk and crash-consistent, so it is the heavy hammer (it reverts the entire VM filesystem, not just the DB). Use only if the DB file itself is unrecoverable and the `backups/` copies are too old.
+2. **TrueNAS ZFS snapshot of the VM disk.** VM 115's disk is an iSCSI zvol under `flash/proxmox_plugin` (on `tank` until the [2026-12-17 tank split](../reports/2026-12-17-tank-split.md)). A snapshot rollback is whole-disk and crash-consistent, so it is the heavy hammer (it reverts the entire VM filesystem, not just the DB). Use only if the DB file itself is unrecoverable and the `backups/` copies are too old.
    ```bash
    # On TrueNAS
-   zfs list -t snapshot -o name,creation tank/proxmox_zfs_vms/vm-115-disk-0 | tail
+   zfs list -r -t snapshot -o name,creation flash/proxmox_plugin | grep vm-115-disk | tail
    ```
 
 Prefer a recent `backups/` copy over a zvol rollback when possible, restoring watch history from too far back is user-visible.
