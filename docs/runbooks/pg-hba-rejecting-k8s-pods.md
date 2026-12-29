@@ -49,18 +49,16 @@ EOF
 "
 ```
 
-Bounce affected pods so they retry instead of waiting for the CrashLoopBackOff window:
+Bounce the affected pods so they retry instead of waiting for the CrashLoopBackOff window. Grafana is the example here:
 
 ```bash
 kubectl delete pod -n monitoring -l app.kubernetes.io/name=grafana
-kubectl delete pod -n automation -l app=claude-bridge
 ```
 
 Verify:
 
 ```bash
 kubectl wait pod -n monitoring -l app.kubernetes.io/name=grafana --for=condition=Ready --timeout=120s
-kubectl wait pod -n automation -l app=claude-bridge          --for=condition=Ready --timeout=120s
 ```
 
 ## Follow-up

@@ -2,6 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2025-08
+**Update 2026-12-29:** superseded on one point. Backups are a nightly `pg_dump` plus daily VM images, not `pgBackRest`.
 
 ## Context
 

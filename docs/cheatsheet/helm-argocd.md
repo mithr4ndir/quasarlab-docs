@@ -26,7 +26,7 @@ helm upgrade --install <release> <chart> \
 ## ArgoCD CLI: day-to-day
 
 ```bash
-argocd login argocd.herro.me --sso          # or --username admin
+argocd login argocd.herro.me --sso          # authentik, with a second factor
 argocd app list
 argocd app get <app>
 argocd app diff <app>                       # spec drift before sync
@@ -51,7 +51,7 @@ argocd app get <app> --hard-refresh
 
 ## App-of-Apps
 
-The `root` Application points at `argocd-apps/` in `k8s-argocd`. Every other Application is a file in that directory. New apps are one PR. Sync waves order them via `argocd.argoproj.io/sync-wave`.
+The ApplicationSet in `bootstrap/applicationset.yaml` creates one Application per directory under `environments/` in `k8s-argocd`. `environments/dev/kustomization.yaml` lists everything the cluster runs, from `apps/` and `infrastructure/`. Helm-based components, such as the monitoring stack, are Application manifests in there. A new app is a directory plus one line in the right `kustomization.yaml`, in one PR.
 
 ## Things I reach for during an incident
 

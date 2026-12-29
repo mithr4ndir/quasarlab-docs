@@ -14,7 +14,7 @@ kubectl get endpointslices -A | grep <service-name>
 kubectl get pod -n <ns> -l <selector> -o wide
 
 # 2. What do the speakers say? Look for "notOwner" or "serviceWithdrawn".
-for p in $(kubectl -n metallb-system get pod -l component=speaker -o name); do
+for p in $(kubectl -n metallb-system get pod -l app.kubernetes.io/component=speaker -o name); do
   echo "=== $p ==="
   kubectl -n metallb-system logs --tail=400 $p \
     | grep -E "<service-name>|<lb-ip>|notOwner|Withdrawn|Announced"

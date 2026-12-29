@@ -14,7 +14,7 @@ promtool query range   http://192.168.1.230:9090 \
 amtool check-config /etc/alertmanager/alertmanager.yml
 ```
 
-The CI runs `promtool check rules` on every PR that touches `monitoring/`. Catches typos and bad PromQL before they reach the cluster.
+CI in `k8s-argocd` runs `promtool check rules` and the alert rule unit tests on every PR. Catches typos and bad PromQL before they reach the cluster.
 
 ## PromQL idioms I keep needing
 
@@ -60,22 +60,25 @@ The shape that has worked for me:
 
 ```yaml
 route:
+  receiver: discord
   group_by: [namespace, alertname]
   group_wait: 30s
   group_interval: 5m
   repeat_interval: 4h
-  receiver: discord-default
   routes:
-    - matchers: [severity = "critical"]
-      receiver: discord-ops
-      repeat_interval: 30m
-    - matchers: [namespace = "media"]
-      receiver: discord-media
-    - matchers: [alertname =~ "Falco.*"]
-      receiver: discord-security
+    - matchers: [alertname = "Watchdog"]      # dead man's switch, see ADR 0005
+      receiver: healthchecks
+      repeat_interval: 2m
+    - matchers: [alertname = "NodeDown"]      # one message per dead hypervisor
+      receiver: discord
+      group_by: [hypervisor, alertname]
+      repeat_interval: 1h
+    - matchers: [severity = critical]
+      receiver: discord
+      repeat_interval: 1h
 ```
 
-The custom Discord proxy lives in `monitoring/discord-alert-proxy` and translates webhook payloads into channel-appropriate messages.
+Routes are first match, so put the specific ones above the severity catch-all. The custom proxy in `monitoring/discord-alert-proxy` turns the webhook payloads into Discord messages.
 
 ## Textfile collector (export from a script)
 
@@ -110,7 +113,7 @@ Things to remember:
 - **Use `absent()` for "this should be reporting":**
 
 ```promql
-absent(up{job="postgres-exporter"})
+absent(up{job="postgresql"})
 ```
 
   This catches "the exporter itself is gone," which a `up == 0` alert cannot, because if the target does not exist there is nothing to be `0`.

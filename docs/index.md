@@ -25,7 +25,9 @@ If you have longer:
 - ArgoCD as the GitOps engine for everything in cluster.
 - kube-prometheus-stack for metrics, Loki + Vector for logs, Alertmanager into Discord via a small custom proxy.
 - External Postgres VM for stateful workloads that I want to keep portable.
-- Ansible for VM-level configuration, Terraform for provider-managed resources.
-- Mostly homegrown apps plus the usual *arr stack, Jellyfin, ArgoCD, and a HITL Discord bridge for agentic workflows.
+- Ansible for the hosts, the VMs and the router. Terraform for creating Proxmox VMs.
+- Mostly homegrown apps plus the usual *arr stack. Jellyfin runs on its own VM.
+- An OPNsense router pair that shares one gateway address.
+- authentik for sign-in to the main dashboards, with a second factor.
 
 The full picture lives under [Architecture](architecture/overview.md).

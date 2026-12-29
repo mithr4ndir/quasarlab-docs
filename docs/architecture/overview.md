@@ -9,6 +9,9 @@ Internet
   Cloudflare (DNS, proxy for select names)
     │
     ▼
+  OPNsense router pair (one shared gateway address, CARP)
+    │
+    ▼
 LAN 192.168.1.0/24
   NPM (TLS termination, reverse proxy)
     │
@@ -23,8 +26,8 @@ LAN 192.168.1.0/24
     k8cluster3      192.168.1.91  ── pve2
                        │  pod->external = SNAT to node IP
                        ▼
-  Postgres 16 VM      192.168.1.123  ── pve
-  Uptime Kuma VM      192.168.1.129  ── pve  (out-of-cluster monitor)
+  Postgres 16 VM      192.168.1.123  ── pve2
+  Uptime Kuma VM      192.168.1.129  ── pve2  (out-of-cluster monitor)
   TrueNAS             192.168.1.15   (iSCSI: VM disks on flash, NFS: K8s PVCs on flash + media on tank)
   Proxmox pve        192.168.1.10
   Proxmox pve2        192.168.1.11
@@ -36,16 +39,22 @@ A higher-fidelity diagram and screenshots live in [Visuals](visuals.md).
 
 | Host | IP | Role |
 |------|----|------|
-| pve | 192.168.1.10 | Proxmox node, hosts most VMs |
-| pve2 | 192.168.1.11 | Proxmox node, hosts the rest |
+| pve | 192.168.1.10 | Proxmox node |
+| pve2 | 192.168.1.11 | Proxmox node, hosts most VMs |
 | K8s API | 192.168.1.20 | kube-apiserver VIP |
 | k8cluster1 | 192.168.1.90 | K8s worker / control plane |
 | k8cluster2 | 192.168.1.89 | K8s worker / control plane (on pve2, with k8cluster3) |
 | k8cluster3 | 192.168.1.91 | K8s worker / control plane |
-| postgresql | 192.168.1.123 | Postgres 16, shared backend for Grafana, claude-bridge, and other stateful apps |
-| uptime-kuma | 192.168.1.129 | Out-of-cluster monitor, live since 2026-09-19 (see [ADR 0007](../decisions/0007-uptime-kuma-external-monitor.md)). On **pve**, while the etcd majority sits on pve2. Nothing enforces that, see [ADR 0007](../decisions/0007-uptime-kuma-external-monitor.md) |
+| postgresql | 192.168.1.123 | Postgres 16, backend for Grafana and a few smaller apps |
+| uptime-kuma | 192.168.1.129 | Out-of-cluster monitor, live since 2026-09-19 (see [ADR 0007](../decisions/0007-uptime-kuma-external-monitor.md)). Nothing pins it to a Proxmox node |
 | truenas | 192.168.1.15 | TrueNAS. VM disks over iSCSI and Kubernetes PVCs over NFS on the NVMe pool `flash`, media over NFS on `tank`. See [Storage](#storage) |
 | NPM | LAN | nginx-proxy-manager, TLS termination and routing for `*.herro.me` |
+
+Placement is as of 2026-12-29. VMs can move between the hosts. The Proxmox
+cluster has had four nodes since December 2026. The two listed here run almost
+every VM.
+
+The router pair is described in [Network](network.md#the-router).
 
 ## Storage
 
@@ -60,7 +69,7 @@ bad any given NAS problem is.
 
 | Service | Serves | Consumers |
 |---|---|---|
-| **iSCSI** (ZFS-over-iSCSI) | VM disks, on pool `flash` | Every VM in the lab except the management VM, via Proxmox storage `truenas-flash` |
+| **iSCSI** | VM disks, on pool `flash` | Most VMs, via Proxmox storage `truenas-flash`. The etcd data disks and a few others are node-local |
 | **NFS** | Kubernetes PVCs (`/mnt/flash/k8s`), media (`/mnt/tank/media`) | `k8s-nfs` StorageClass, Jellyfin and the *arr stack |
 
 **They fail independently.** On 2026-09-19 NFSv4 wedged completely for eleven
@@ -134,11 +143,14 @@ L2ARC was removed on 2026-09-20.
     same bus.
 
 !!! danger "The Postgres backups live on the appliance you would need them to recover from"
-    [ADR 0002](../decisions/0002-external-postgres.md) ships `pgBackRest` to a
-    TrueNAS dataset. That is the direct corollary of "everything stateful
-    lands on one appliance": the database, its backups and every VM disk share
-    a single failure domain. The periodic restore drill proves the backups are
-    *restorable*, not that they are *reachable* when the NAS is the casualty.
+    A nightly `pg_dump` of every database goes to a TrueNAS dataset.
+    ([ADR 0002](../decisions/0002-external-postgres.md) planned `pgBackRest`,
+    which was never set up.) That is the direct corollary of "everything
+    stateful lands on one appliance": the database and its dumps share a
+    single failure domain.
+
+    What covers a dead NAS is Proxmox Backup Server. It images the whole VM
+    every day, onto drives inside the Proxmox hosts.
 
 ### Boot order depends on the NAS
 
@@ -151,16 +163,15 @@ and it is written up there in detail.
 ### Node-local storage, and one trap
 
 Each Proxmox node also has local LVM-thin storage, which is what VMs are
-evacuated onto when the NAS needs a reboot. The management VM's disk lives on
-pve2's `nvme_1tb` permanently, so the machine that runs maintenance does not
-depend on the NAS:
+evacuated onto when the NAS needs a reboot. Since 2026-12-29 the management VM
+is on `truenas-flash` like the others, so it now depends on the NAS too:
 
 | Node | Storages |
 |---|---|
 | pve | `local`, `SSD1`, `SSD2`, `isos` |
 | pve2 | `nvme_1tb`, `ssd_1`, `ssd_2` |
 
-!!! danger "SSD1 and ssd_1 also hold the etcd data disks"
+!!! danger "SSD1, ssd_1 and ssd_2 also hold the etcd data disks"
     They are QLC. Putting bulk sequential writes there drove etcd WAL fsync
     from 74 ms to **7,627 ms** and took the Kubernetes control plane down for
     about sixteen minutes on 2026-09-19.
@@ -174,7 +185,7 @@ depend on the NAS:
 - 3 nodes, kubeadm-built, single control-plane endpoint at `192.168.1.20:6443`.
 - Calico CNI, pod CIDR `10.244.0.0/16`.
 - MetalLB in **L2 mode** announcing from the pool `192.168.1.225-240` (see [ADR 0001](../decisions/0001-metallb-l2.md)).
-- ArgoCD reconciles the cluster from Git. App-of-apps pattern, source repo `k8s-argocd`.
+- ArgoCD reconciles the cluster from Git, source repo `k8s-argocd`. An ApplicationSet creates one Application per directory under `environments/`. That one creates the Helm-based Applications, such as the monitoring stack.
 - Stakater Reloader watches ConfigMaps and Secrets and rolls Deployments when they change.
 - External Secrets Operator pulls credentials from outside the cluster so secrets never live in Git.
 
@@ -183,16 +194,15 @@ depend on the NAS:
 | Namespace | What | Notes |
 |-----------|------|-------|
 | `argocd` | ArgoCD HA + Redis | HA mode, redis-ha-haproxy |
-| `monitoring` | kube-prometheus-stack, Loki, Vector, Alertmanager, Grafana | Discord notification proxy lives here |
+| `monitoring` | kube-prometheus-stack (Prometheus, Alertmanager, Grafana), Loki, Vector | Discord notification proxy lives here |
 | `metallb-system` | MetalLB controller and speakers | L2Advertisement covers the whole pool |
 | `external-secrets` | ESO controllers | Backed by a secret store outside the cluster |
 | `reloader` | Stakater Reloader | `reloader.stakater.com/auto: "true"` triggers rollouts |
-| `media` | *arr stack, Jellyfin, qBittorrent, Jellyseerr, NZBGet | `192.168.1.226` shared LB IP |
-| `automation` | claude-bridge HITL Discord bridge | LB at `192.168.1.235` |
-| `trading` | Trading dashboard + API | NQ-bias-engine |
+| `media` | *arr stack, qBittorrent, Jellyseerr, NZBGet | `192.168.1.226` shared LB IP. Jellyfin runs on its own VM, not in the cluster |
+| `automation` | Small homegrown apps, bots and scheduled jobs | claude-bridge, the HITL Discord bridge, has been switched off since 2026-05-06 |
 | `science` | Dask cluster, lsdb workloads | LSDB (large scale astronomy databases) |
-| `dashboard` | Homepage | Lab landing page |
-| `security` | Falco runtime detection | Discord webhook for alerts |
+| `dashboard` | Homepage, GoatCounter | Lab landing page, web analytics |
+| `security` | Falco runtime detection, Trivy image scanning | Falco alerts go through Alertmanager |
 
 The full layout is in [k8s-argocd](https://github.com/mithr4ndir/k8s-argocd).
 
@@ -203,4 +213,4 @@ A few decisions worth calling out, with longer rationale in [Decisions](../decis
 - **External Postgres VM** instead of in-cluster CloudNativePG. Stateful data is the most expensive thing to lose, and I wanted backups, restore drills, and major-version upgrades to be boring even if K8s broke. ([ADR 0002](../decisions/0002-external-postgres.md))
 - **MetalLB L2 instead of BGP**, because the home network is a single L2 segment and there is no router I trust to peer with. ([ADR 0001](../decisions/0001-metallb-l2.md))
 - **ArgoCD instead of Flux**, mostly for the UI when explaining the lab to other humans, and the App-of-Apps pattern fits how I think. ([ADR 0003](../decisions/0003-argocd-not-flux.md))
-- **Discord as the alert sink** because it is where I already live. A small custom proxy translates Alertmanager and Falco webhooks into channel-appropriate messages.
+- **Discord as the alert sink** because it is where I already live. A small custom proxy turns Alertmanager webhooks into readable messages.

@@ -93,8 +93,8 @@ ssh command-center1 'scripts/op-killswitch-status.sh clear'
 kubectl -n external-secrets scale deploy external-secrets               --replicas=1
 kubectl -n external-secrets scale deploy external-secrets-cert-controller --replicas=1
 kubectl -n external-secrets scale deploy external-secrets-webhook       --replicas=1
-# Re-enabling the ansible timers is a separate decision; do not flip
-# them back on until Phase 1 of the secrets-IaC rollout has shipped.
+# Re-enabling the ansible timers is a separate step. Do it once attribution
+# shows no unexpected consumer, see the runbook linked above.
 ```
 
 ## Kill-switch operations

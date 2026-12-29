@@ -8,9 +8,9 @@ The stack is conventional: Prometheus pulls metrics, Loki/Vector handle logs, Al
 |-----------|-------|-------|
 | `kube-prometheus-stack` | `monitoring` ns | Prometheus, Alertmanager (HA, 2 replicas), Grafana, kube-state-metrics, prometheus-operator |
 | Loki | `monitoring/loki-0` | Single-binary mode, sufficient for one user |
-| Vector | DaemonSet + aggregator StatefulSet | Agents on every node, ship to Loki |
-| Discord proxy | `monitoring/discord-alert-proxy` | Tiny HTTP service, takes Alertmanager and Falco webhooks, posts to channels |
-| Falco | `security/falco` | Runtime threat detection on the cluster, alerts via Discord |
+| Vector | DaemonSet + aggregator StatefulSet | Agents on every node, ship to Loki. Ansible installs the same agent on the VMs and hosts, which send to the aggregator |
+| Discord proxy | `monitoring/discord-alert-proxy` | Tiny HTTP service, takes Alertmanager webhooks, posts to Discord |
+| Falco | `security/falco` | Runtime threat detection on the cluster, sends its events to Alertmanager |
 
 External LB IPs let me reach things from outside the cluster without port-forwarding:
 
@@ -24,14 +24,20 @@ External LB IPs let me reach things from outside the cluster without port-forwar
 
 ## Alert routing
 
-Alerts go through Alertmanager into the Discord proxy. The proxy splits them by route:
+Everything goes through Alertmanager, including Falco and Wazuh events. Grafana sends no alerts of its own. Alertmanager has two real destinations:
 
-- Infrastructure (NodeDown, KubePodCrashLooping, MemoryPressure) into `#ops`.
-- Media stack failures into `#media`.
-- Falco runtime events into `#security`.
-- Trading and science workloads into their own channels.
+- **Discord**, through the proxy. All alerts share one channel.
+- **Healthchecks.io**, which only gets the `Watchdog` alert (layer 3 below).
 
-The proxy also filters routine churn. Restarts and scrape blips that resolve in under 60 seconds get suppressed so the Discord channels stay scannable.
+The routes decide how alerts are grouped and how often they repeat:
+
+- `NodeDown` is grouped by hypervisor, so one dead Proxmox host is one message, not one per VM.
+- Most alerts repeat every 4 hours. Critical ones repeat every hour. A few long-running conditions repeat once a day.
+- Purely informational alerts, such as "Ansible changed something", stay in the Alertmanager UI and never reach Discord.
+
+While a group is still changing, the proxy edits its existing Discord message instead of posting a new one. A repeat always posts a new message, because an edit notifies nobody.
+
+There is no nightly mute. Planned maintenance silences only the hosts it touches, and only while it runs.
 
 ## What this stack covers and what it does not
 
@@ -62,7 +68,7 @@ There are now three layers, by blast radius:
 flowchart TB
     subgraph LAB["Lab failure domain<br/>LAN 192.168.1.0/24, direct 10G storage link 10.10.12.0/24"]
         subgraph CLUSTER["Layer 1, inside the Kubernetes cluster<br/>Monitoring shares the cluster and NAS storage with monitored workloads"]
-            subgraph STACK["Monitoring stack, all four services use NFS PVCs"]
+            subgraph STACK["Monitoring stack, state on NFS PVCs<br/>Grafana keeps its state in the external Postgres VM"]
                 PROM["Prometheus<br/>192.168.1.230"]
                 AM["Alertmanager<br/>192.168.1.233"]
                 GRAF["Grafana<br/>192.168.1.229"]
@@ -90,7 +96,7 @@ flowchart TB
     PROM -->|"Alerts"| AM
     AM -->|"Routes Discord alerts"| PROXY
     PROXY -->|"Delivers cluster alerts"| DISCORD
-    STACK -->|"NFS PVC storage for all four services"| NAS
+    STACK -->|"NFS PVC storage for Prometheus, Alertmanager and Loki"| NAS
     WORK -->|"NFS storage dependency"| NAS
     STACK -.->|"Shares the failure"| BLIND
 
@@ -129,7 +135,8 @@ Layer 2 is [ADR 0007](../decisions/0007-uptime-kuma-external-monitor.md).
   oversight.
 - **Heartbeats for scheduled work.** "Did this cron job actually run."
   Partly addressed: Kuma push monitors work this way and the NFS probe is
-  one. Backups and scheduled runs are not wired up yet.
+  one. Backups and Ansible runs are covered by staleness alerts in
+  Prometheus, so those still depend on layer 1.
 - **Public status page.** Discord channels are not a status page.
 - **Third-party uptime.** GHCR, the upstream DNS provider, etc.
 - **A stuck mount on one specific client.** The NFS probe reads from a

@@ -21,12 +21,16 @@ Short, fix-it-now docs derived from real incidents in the lab. Each runbook foll
 - [Migrate to tiered NAS storage](nas-storage-tiering-migration.md)
 - [NVMe tiering migration (supersedes stages 3 and 4 above)](nvme-tiering-migration.md)
 
+## Proxmox
+
+- [PVE 8 to 9 upgrade](pve8-to-pve9-upgrade.md) (done in December 2026)
+
 ## Apps
 
 - [Jellyfin database corruption from ungraceful shutdown](jellyfin-db-corruption.md)
 - [Jellyfin transcoding and ffmpeg](jellyfin-transcoding-ffmpeg.md)
 - [Jellyfin transcode cache filling the root filesystem](jellyfin-transcode-cache-disk-full.md)
-- [GPU passthrough D3cold recovery (jellyfin / pve2 / RTX 2080 Ti)](gpu-passthrough-d3cold-recovery.md)
+- [GPU passthrough D3cold recovery](gpu-passthrough-d3cold-recovery.md) (history, the GPU passthrough was removed on 2026-05-31)
 
 ## Secrets and quotas
 

@@ -1,8 +1,14 @@
 # Runbook: Jellyfin transcoding and ffmpeg
 
-> Jellyfin runs as a native systemd service (`jellyfin.service`) on VM 115 with an RTX 2080 Ti passed through from the Proxmox host, not in Kubernetes or Docker (it moved off both in March 2026). Reach the VM by SSH (`ssh ladino@192.168.1.170`) or from a Proxmox host with `qm guest exec 115 -- <cmd>`. NVENC is the hardware accel path; there is no Intel QSV / VAAPI here.
+> Jellyfin runs as a native systemd service (`jellyfin.service`) on VM 115, not in Kubernetes or Docker (it moved off both in March 2026). Reach the VM by SSH (`ssh ladino@192.168.1.170`) or from a Proxmox host with `qm guest exec 115 -- <cmd>`. Transcoding is done in software on the VM's CPU.
 
-When a play "doesn't work," the cause is almost always one of: a codec mismatch the client cannot direct-play, a transcoding failure on the GPU, the GPU watchdog killing the transcode, or insufficient bandwidth. ffmpeg does the work, so most diagnostics start by reading what ffmpeg said.
+!!! warning "The GPU was removed on 2026-05-31"
+    Everything below about NVENC, `nvidia-smi`, the K620 and the gpu-watchdog
+    is history. Skip steps 2 and 3 and the "Wrong GPU" and synthetic transcode
+    sections. Steps 1 and 4, the encoder config, the corrupt source check and
+    the concurrency cap still apply.
+
+When a play "doesn't work," the cause is almost always one of: a codec mismatch the client cannot direct-play, a CPU transcode that cannot keep up, or insufficient bandwidth. ffmpeg does the work, so most diagnostics start by reading what ffmpeg said.
 
 ## Symptoms and what they usually mean
 
@@ -90,18 +96,16 @@ The key line is the transcoding decision and its reason ("Container is not suppo
 
 If `nvidia-smi` shows a Quadro K620, the 2080 Ti hung and HA failed VM 115 over. H.264 SDR content will still transcode; HEVC/AV1/HDR will not. This is the [GPU D3cold runbook](gpu-passthrough-d3cold-recovery.md): recover the 2080 Ti (cold reboot pve2) and migrate VM 115 back.
 
-### Hardware accel config
+### Encoder config
 
 Encoder settings live in `/etc/jellyfin/encoding.xml` (managed by the `roles/jellyfin` Ansible role; edit there, not live). Current known-good values:
 
 ```xml
-<HardwareAccelerationType>nvenc</HardwareAccelerationType>
-<EnableHardwareEncoding>true</EnableHardwareEncoding>
-<EnableTonemapping>false</EnableTonemapping>            <!-- HDR tonemapping crashes this card; keep off -->
-<EnableEnhancedNvdecDecoder>false</EnableEnhancedNvdecDecoder>  <!-- 4K DV HDR can OOM 11GB VRAM -->
+<HardwareAccelerationType>none</HardwareAccelerationType>
+<EnableHardwareEncoding>false</EnableHardwareEncoding>
+<EncodingThreadCount>-1</EncodingThreadCount>   <!-- ffmpeg picks the thread count -->
+<EnableTonemapping>false</EnableTonemapping>
 ```
-
-`EnableTonemapping` and enhanced NVDEC are deliberately off (they have crashed or OOM'd the GPU historically). Do not flip them on without testing under 4K HDR load.
 
 ### Verify the full pipeline with a synthetic transcode
 
@@ -116,7 +120,7 @@ timeout 30 /usr/lib/jellyfin-ffmpeg/ffmpeg -hide_banner -loglevel error \
 
 ### Transcoding works but the box is melting
 
-Cap concurrent transcodes in Dashboard > Playback. The 2080 Ti handles several 1080p streams comfortably; still set a ceiling so it refuses rather than degrades. Better to reject one play than serve several broken ones.
+Cap concurrent transcodes in Dashboard > Playback. In software, one 4K HEVC to 1080p H.264 transcode ran at about 3.5 times real time, so plan for one or two at once. Better to reject one play than serve several broken ones.
 
 ### Source file is corrupt
 
@@ -130,18 +134,14 @@ If `ffprobe` errors, the file is the problem. Re-grab from the *arr stack or res
 
 Already wired in the lab (textfile collectors on the VM, scraped by Prometheus):
 
-- `gpu-metrics.timer` writes `nvidia_*` (utilization, encoder/decoder load, VRAM, temp) every 30s.
 - `jellyfin-metrics.timer` writes session/transcode counts every 60s.
-- `gpu_watchdog.prom` (`nvidia_gpu_failures_total`, soft/hard recovery counters) written by the watchdog.
 
 A "transcoding active for >X min with rising failures" signal is more useful than "Jellyfin is up", because Jellyfin can be Ready while every stream silently fails.
 
 ## Patterns worth knowing
 
 - **Read the ffmpeg log first, every time.** The actual error is in there in plain text.
-- **`exited with code 143` is not an ffmpeg bug, it is SIGTERM.** Something killed it. On this host that is almost always the gpu-watchdog. Chase the watchdog, not the codec.
-- **Wrap `nvidia-smi` in `timeout`.** A hung GPU hangs it forever and wedges anything that calls it.
-- **`Hardware is lacking required capabilities` means wrong card, not wrong config.** You are on the K620. Recover the 2080 Ti.
+- **`exited with code 143` is not an ffmpeg bug, it is SIGTERM.** Something killed it. Find out what stopped it, do not chase the codec.
 - **ICMP to the VM is blocked (UFW); use HTTP for liveness.** `curl http://192.168.1.170:8096/health`, not `ping`.
 - **SQLite plus an abrupt stop equals corruption.** Never restart Jellyfin mid-stream. See the [DB corruption runbook](jellyfin-db-corruption.md).
 
