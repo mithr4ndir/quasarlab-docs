@@ -17,13 +17,14 @@ flowchart TB
   Internet([Internet])
   CF["Cloudflare<br/>DNS + proxy<br/>app.herro.me"]
 
-  subgraph LAN["LAN — 192.168.1.0/24"]
+  subgraph LAN["LAN, 192.168.1.0/24"]
     direction TB
+    RT["OPNsense router pair<br/>one shared gateway address"]
     NPM["NPM<br/>TLS termination<br/>*.herro.me"]
     MLB[("MetalLB L2 pool<br/>.225 to .240")]
     VIP{"K8s API VIP<br/>.20:6443"}
 
-    subgraph K8s["Kubernetes — kubeadm + Calico + ArgoCD"]
+    subgraph K8s["Kubernetes: kubeadm + Calico + ArgoCD"]
       direction LR
       K1["k8cluster1<br/>.90"]
       K2["k8cluster2<br/>.89"]
@@ -35,14 +36,14 @@ flowchart TB
 
     subgraph PVE["Proxmox hosts"]
       direction LR
-      P1["pve1<br/>.10"]
+      P1["pve<br/>.10"]
       P2["pve2<br/>.11"]
     end
   end
 
   Internet --> CF
-  CF -->|public names| NPM
-  Internet -.->|LAN-only names<br/>home.herro.me, etc.| NPM
+  CF -->|public names| RT
+  RT --> NPM
   NPM --> MLB
   NPM -.-> VIP
   MLB --> K8s
@@ -53,7 +54,7 @@ flowchart TB
   K8s -. SNAT egress<br/>masquerade to node IP .-> Internet
 
   P1 --- K1
-  P1 --- K2
+  P2 --- K2
   P2 --- K3
   P2 --- PG
   P2 --- UK
@@ -63,15 +64,15 @@ The dotted SNAT arrow is what surfaces in the Postgres `pg_hba.conf` rules (see 
 
 ## Homepage dashboard
 
-The internal landing page (`home.herro.me`, LAN-only).
+The internal landing page (LAN-only).
 
 !!! note "Placeholder: docs/assets/homepage.png"
     Screenshot of the homepage app showing service tiles grouped by category
-    (media, monitoring, automation, science, trading), with live status badges.
+    (media, monitoring, automation, science), with live status badges.
 
 ## Grafana
 
-Selected dashboards. The full set is reconciled from Git, the canonical source is `observability-quasarlab/dashboards/`.
+Selected dashboards. The full set is reconciled from Git, as ConfigMaps in `k8s-argocd/infrastructure/monitoring/grafana-dashboards/`.
 
 ### Cluster overview
 
@@ -84,14 +85,14 @@ Nodes, namespaces, pod counts, deployments and services at a glance. CPU and mem
 !!! note "Placeholder: docs/assets/grafana-postgres.png"
     Connections by user, transaction rate, locks held, replication lag (if applicable),
     table sizes. Useful both as a real operational view and as visible proof that
-    `192.168.1.123` is being scraped. Pending: `prometheus-postgres-exporter` against
-    the Postgres VM and dashboard ID 9628.
+    `192.168.1.123` is being scraped. The exporter and the dashboard are live, only
+    the screenshot is missing.
 
-### Media stack — Jellyfin
+### Media stack: Jellyfin
 
 ![Jellyfin dashboard](../assets/jellyfin-media.png "Grafana, Jellyfin Media Server"){ width=100% }
 
-Active streams, transcode bitrate, library counts (movies, series, episodes), and the GPU passthrough panel for the NVIDIA RTX 2080 Ti that handles hardware-accelerated transcoding. The "Host GPU Recovery (Proxmox PCI Reset)" panel tracks how often the GPU has been recovered after a host PCI reset, which is a known failure mode on consumer GPUs in passthrough.
+Active streams, transcode bitrate, library counts (movies, series, episodes), and the GPU passthrough panels. The screenshot is from before 2026-05-31. The GPU was removed from the VM that day, and Jellyfin now transcodes on the CPU. See the [D3cold incident](../incidents/2026-05-27-jellyfin-gpu-d3cold-passthrough.md) for why.
 
 ### Logs — Loki via K8s Log Explorer
 
@@ -119,10 +120,10 @@ Service-account quota consumption from the [op-quota-collector](../runbooks/1pas
 
 ## ArgoCD
 
-Application graph for the App-of-Apps root. Useful for showing what ArgoCD reconciles and how the apps depend on each other through sync waves.
+Application graph from the `dev` environment Application down. Useful for showing what ArgoCD reconciles and how the apps depend on each other through sync waves.
 
 !!! note "Placeholder: docs/assets/argocd-graph.png"
-    Tree view from the `root` Application down through every child Application,
+    Tree view from the `dev` Application down through every child Application,
     color-coded by Sync and Health status.
 
 ## Proxmox

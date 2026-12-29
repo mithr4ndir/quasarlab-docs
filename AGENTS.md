@@ -10,9 +10,6 @@ postmortems, runbooks, ADRs and AI case studies. Everything here is world-readab
 - **Pushing to `main` publishes to the public internet.** `.github/workflows/deploy.yml`
   runs `mkdocs build --strict` then `mkdocs gh-deploy --force --no-history` on every push
   to `main`, and it is live: runs succeeded on 2026-09-21.
-- **The README is wrong about this.** It claims the workflow is "checked in but disabled
-  (`if: false`)". There is no `if:` condition anywhere in the workflow. Trust the workflow
-  file and the Actions tab, not the README, and fix the README when convenient.
 - The deploy target is the `gh-pages` branch, with the custom domain set by
   `docs/CNAME`. Do not hand-edit `gh-pages`.
 - A `concurrency: deploy-docs` group with `cancel-in-progress: false` serialises deploys

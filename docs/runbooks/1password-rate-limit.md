@@ -8,7 +8,7 @@ One or more of:
 - An ansible-playbook run fails partway through with `op read` returning `Too many requests` to stderr.
 - A cron-driven script (Prometheus target sync, vault-pass.sh, the bridge token refresh) starts erroring at random points in the day.
 - The 1Password quota Grafana panel suddenly shows `read_write USED: 1000 / 1000`, REMAINING 0.
-- Discord goes quiet on the `#ops` channel because `discord-alert-proxy` cannot pull its webhook URL secret to fan out.
+- Discord goes quiet because `discord-alert-proxy` cannot pull its webhook URL secret to fan out.
 
 ## What you are actually hitting
 

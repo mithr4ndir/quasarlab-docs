@@ -31,8 +31,8 @@ sudo ETCDCTL_API=3 etcdctl \
   --key=/etc/kubernetes/pki/etcd/server.key \
   endpoint status -w table
 
-# Look at the "DB SIZE" column. Anything over ~100 MB is the warning zone.
-# Anything over ~200 MB is "fix this now."
+# Look at the "DB SIZE" column and compare it with the backend quota (2 GiB by
+# default). Normal here is under 10%. The alerts fire at 50% and 80%.
 ```
 
 The `DB SIZE` column is the on-disk file size of `member.db`. It does **not** equal the working-set of keys stored. etcd never shrinks the file on its own; deleted revisions leave fragmentation that only `etcdctl defrag` reclaims.
@@ -108,12 +108,12 @@ sudo ETCDCTL_API=3 etcdctl ... alarm disarm
 
 The lab runs a weekly defrag timer via the `k8s_maintenance` Ansible role:
 
-- `Sunday 04:00 UTC`, a systemd timer on each control-plane node runs `kubectl exec` against the local etcd member, performs compact + defrag, and writes Prometheus textfile metrics for last-run time and resulting DB size.
-- Two PrometheusRules:
-  - `EtcdDbSizeLarge` — warning at 100 MB sustained for 1 hour.
-  - `EtcdDbSizeCritical` — page at 200 MB sustained for 15 minutes.
+- `Sunday 04:00 UTC`, `etcd-defrag.timer` on command-center1 runs `kubectl exec` into each etcd pod in turn, performs compact + defrag, and writes Prometheus textfile metrics for the last run.
+- Two PrometheusRules compare the database size with the backend quota:
+    - `EtcdDbSizeLarge`: warning above 50% for 1 hour.
+    - `EtcdDbSizeCritical`: critical above 80% for 15 minutes. At 100% etcd refuses every write.
 
-There is one known gap: kube-prometheus-stack disables the `kubeEtcd` ServiceMonitor by default because etcd binds to `127.0.0.1` on kubeadm clusters. The alerts above reference `etcd_mvcc_db_total_size_in_bytes`, which is exposed by etcd itself but not currently scraped. Tracked as a follow-up; for now, the textfile metrics from the maintenance role are what the alerts read instead.
+Prometheus now scrapes etcd directly (job `kube-etcd`), so the alerts read `etcd_mvcc_db_total_size_in_bytes` from etcd itself.
 
 ## Patterns worth knowing
 

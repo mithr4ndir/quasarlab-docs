@@ -147,7 +147,7 @@ sudo -u postgres pg_restore -d <db_new> /backup/<db>.dump
 pg_restore -l /backup/<db>.dump | head
 ```
 
-For real backups in this lab, `pgBackRest` runs nightly and ships to TrueNAS. The above is for ad-hoc copies and quick restores during incidents.
+For real backups in this lab, a cron job runs `pg_dump -Fc` on every database each night and writes to TrueNAS. A dump counts only after `pg_restore --list` can read it, and dumps are kept for 14 days. Proxmox Backup Server also images the whole VM daily. There is no point-in-time recovery. The above is for ad-hoc copies and quick restores during incidents.
 
 ## Things I reach for when something is wrong
 

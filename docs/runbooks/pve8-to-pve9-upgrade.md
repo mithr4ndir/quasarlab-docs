@@ -1,6 +1,10 @@
 # Runbook: Proxmox VE 8 to 9 upgrade
 
-Status: **planned, not started.** Facts below were measured on 2026-10-07.
+Status: **done in December 2026.** Both hosts run PVE 9. See the
+[upgrade session report](../reports/2026-12-16-upgrade-session.md#pve-9-on-both-hosts)
+for what happened. The plan below is kept as written. Its facts were measured
+on 2026-10-07 and are out of date: the cluster now has four nodes and no
+QDevice, and the storage plugin has been replaced.
 
 ## Why now
 

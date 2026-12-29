@@ -16,12 +16,11 @@ Jellyfin 10.11 consolidated everything into a single SQLite database at `/var/li
 
 ## Why this happens in this setup
 
-The K8s-era causes (emptyDir, pod eviction, rolling updates) are gone. The triggers now are all VM and GPU lifecycle events:
+The K8s-era causes (emptyDir, pod eviction, rolling updates) are gone. So are the GPU ones: the card and its watchdog, which used to stop Jellyfin, were removed on 2026-05-31. The triggers now are VM lifecycle events:
 
-1. **HA failover.** When the RTX 2080 Ti hangs (see the [GPU D3cold runbook](gpu-passthrough-d3cold-recovery.md)), HA stops VM 115 and restarts it on the other node. If a stream was active, that stop can catch SQLite mid-write.
-2. **gpu-watchdog stopping Jellyfin.** The in-VM watchdog's recovery path does `systemctl stop jellyfin` + `killall -9 ffmpeg` when it detects a GPU failure. That is a graceful SIGTERM to Jellyfin, but with `TimeoutStopUSec=15s` it can still SIGKILL before the DB flushes under load. (The watchdog is now K620-aware and runs in PASSIVE mode on the fallback node, which removes the spurious-stop vector that caused the 2026-05-27 thrash.)
-3. **`qm stop` / cold reboot during migration or maintenance.** Stopping the VM out from under an active stream.
-4. **15-second stop timeout.** `systemctl show jellyfin -p TimeoutStopUSec` is `15s`. Jellyfin under transcode load can need longer to finalize and close DB handles.
+1. **HA failover.** HA can stop VM 115 and restart it on another node. If a stream was active, that stop can catch SQLite mid-write.
+2. **`qm stop` / cold reboot during migration or maintenance.** Stopping the VM out from under an active stream.
+3. **15-second stop timeout.** `systemctl show jellyfin -p TimeoutStopUSec` is `15s`. Jellyfin under transcode load can need longer to finalize and close DB handles.
 
 ## Triage
 
@@ -122,7 +121,6 @@ Expect re-indexing and re-thumbnailing on the first scan, and a brief delay on t
   pgrep -af ffmpeg | grep -v pgrep   # active transcodes
   ss -tn state established sport = 8096 | tail -n +2   # connected clients
   ```
-- **The gpu-watchdog is a corruption vector by design.** It stops Jellyfin on GPU failure. The 2026-05-27 K620-awareness fix (PASSIVE mode on the fallback node) removed the spurious-stop loop, but a real 2080 Ti failure will still stop Jellyfin. Accept this as the lesser evil versus a wedged GPU, but know it is the most likely trigger.
 - **Consider bumping the stop timeout.** `TimeoutStopUSec=15s` is tight for a loaded transcoder. A systemd drop-in raising it to `120s` gives Jellyfin time to flush before SIGKILL. (Would go in the `roles/jellyfin` Ansible role, not edited live.)
 - **`LockingBehavior` is `NoLock`.** That is Jellyfin's default for single-process SQLite and is fine here, but it means zero protection if two Jellyfin processes ever touch the file (do not run a second instance against the same data dir).
 - **Long term: external database.** Jellyfin 10.11's `/etc/jellyfin/database.xml` supports pluggable backends. Postgres support is still experimental upstream, but the lab already runs Postgres (see the [database-per-app decision](../decisions/0006-database-per-app.md)). When upstream marks it stable, migrating closes this entire class of failure. Track it; do not jump early while it is experimental.
@@ -130,6 +128,6 @@ Expect re-indexing and re-thumbnailing on the first scan, and a brief delay on t
 
 ## Related
 
-- [GPU passthrough D3cold recovery](gpu-passthrough-d3cold-recovery.md): the most common trigger for the ungraceful stops that cause this.
+- [GPU passthrough D3cold recovery](gpu-passthrough-d3cold-recovery.md): history, once the most common trigger.
 - [Jellyfin transcoding / ffmpeg](jellyfin-transcoding-ffmpeg.md): stream-side issues that are *not* DB corruption.
 - [2026-05-27 incident](../incidents/2026-05-27-jellyfin-gpu-d3cold-passthrough.md): where the watchdog-stops-Jellyfin interaction was diagnosed.

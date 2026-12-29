@@ -10,8 +10,14 @@ which service is actually broken first.
 !!! note "VM disks are on `flash` since 2026-12-17"
     The VM disks moved from `tank` to the NVMe pool `flash` in the
     [tank split](../reports/2026-12-17-tank-split.md). The procedure is
-    unchanged; only the storage and pool names differ. The management VM is
-    already on node-local NVMe and does not need to move.
+    unchanged; only the storage and pool names differ.
+
+!!! warning "Two things changed at the end of December 2026"
+    - The management VM is on `truenas-flash` since 2026-12-29. Move its disk
+      off the NAS like any other, or shut it down and run the work from
+      another machine.
+    - One Proxmox node is now itself a VM on the NAS. It goes down with the
+      NAS, so move its guests to another node first.
 
 **Time:** about four hours for 14 VMs at the throttle below. Plan accordingly;
 this is not a quick fix.
@@ -75,8 +81,8 @@ flowchart TB
     This is the step that took the Kubernetes control plane down for sixteen
     minutes on 2026-09-19.
 
-    `SSD1` and `ssd_1` are **QLC** drives that also hold the **etcd data
-    disks**. Bulk mirror writes there drove etcd WAL fsync from 74 ms to
+    `SSD1`, `ssd_1` and `ssd_2` are **QLC** drives that also hold the **etcd
+    data disks**. Bulk mirror writes there drove etcd WAL fsync from 74 ms to
     **7,627 ms**, leases expired, and quorum churned.
 
     Use `local` (the node NVMe). Deny-list any storage that shares spindles

@@ -1,5 +1,7 @@
 # Runbook: GPU passthrough D3cold recovery (jellyfin / pve2 / RTX 2080 Ti)
 
+!!! warning "Superseded: the GPU passthrough was removed on 2026-05-31 and Jellyfin transcodes on the CPU. Kept as history."
+
 When the RTX 2080 Ti on pve2 hangs at the PCI level and HA fails VM 115 (jellyfin) over to pve onto the K620 fallback. This is the path through the [2026-05-27 incident](../incidents/2026-05-27-jellyfin-gpu-d3cold-passthrough.md), expressed as a checklist.
 
 ## Symptoms that match this runbook

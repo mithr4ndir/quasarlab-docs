@@ -55,7 +55,7 @@ until \
   [ "$(kubectl get pod -n monitoring  -l app.kubernetes.io/name=grafana \
         -o jsonpath='{.items[0].status.containerStatuses[?(@.name=="grafana")].ready}')" = "true" ] \
   && \
-  [ "$(kubectl get pod -n automation -l app=claude-bridge \
+  [ "$(kubectl get pod -n dashboard -l app.kubernetes.io/name=homepage \
         -o jsonpath='{.items[0].status.containerStatuses[0].ready}')" = "true" ]; do
   sleep 4
 done
@@ -198,7 +198,7 @@ Grouped by question.
 | What did the previous container say before crashing? | `kubectl logs -n <ns> <pod> -c <c> --previous --tail=200` |
 | Has anything restarted lately? | `kubectl get pod -A --sort-by=.status.containerStatuses[0].restartCount \| tail` |
 | Does this MetalLB IP have a Ready endpoint? | `kubectl get endpointslices -A \| grep <svc>` |
-| What does the speaker think about this IP? | `kubectl logs -n metallb-system -l component=speaker --tail=400 \| grep -E "<svc>\|<ip>\|notOwner"` |
+| What does the speaker think about this IP? | `kubectl logs -n metallb-system -l app.kubernetes.io/component=speaker --tail=400 \| grep -E "<svc>\|<ip>\|notOwner"` |
 | Did something just rollout? | `kubectl get events -A --sort-by=.lastTimestamp \| tail -40` |
 | Is this resource ArgoCD-managed? | `kubectl get <kind> <name> -n <ns> -o jsonpath='{.metadata.annotations.argocd\.argoproj\.io/tracking-id}'` |
 

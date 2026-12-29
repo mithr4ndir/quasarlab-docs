@@ -2,7 +2,7 @@
 
 ## Symptom
 
-`kube-prometheus-stack-grafana-*` pod shows `2/3 Running, CrashLoopBackOff`. The two healthy containers are the `grafana-sc-dashboard` and `grafana-sc-datasources` k8s-sidecar containers. The crashing one is `grafana` itself.
+`kube-prometheus-stack-grafana-*` pod shows `1/2 CrashLoopBackOff`. The healthy container is `grafana-sc-dashboard`, the k8s-sidecar that loads dashboards. The crashing one is `grafana` itself.
 
 ## Triage
 
