@@ -65,6 +65,9 @@ markdown_extensions:
       custom_checkbox: true
   - pymdownx.keys
 
+extra_javascript:
+  - javascripts/goatcounter.js
+
 plugins:
   - search
 
