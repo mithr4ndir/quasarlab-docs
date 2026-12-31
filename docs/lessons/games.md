@@ -14,7 +14,7 @@ For the short visual version, see [How we build games](how-we-build-games/index.
 | **Flooded Mine** (Blackdamp) | First-person horror, Unity | The first build looked "pretty cheap". | One approved picture beats any amount of description. |
 | **Village Defense** | Third-person tower defense, Unity | "Too little to do", but cool that it was built so quickly. | Decide what is special in one sentence before building. |
 | **Dragon Crusade** | First-person fantasy story, Unity | Good, but buggy in parts. "Trees look cardboard", and I could not jump. | Watch movement at true speed. Still pictures hide faults. |
-| A fifth game, in progress | Third-person adventure, Unity | The characters looked "too unrefined, too simple". | More layers do not repair a wrong base. |
+| **Lord of the Meteors**, in progress | Third-person adventure, Unity | The characters looked "too unrefined, too simple". | More layers do not repair a wrong base. |
 
 ## Making it good
 
@@ -25,7 +25,7 @@ For the short visual version, see [How we build games](how-we-build-games/index.
 5. **Do not over-correct.** Twice, a complaint about sounds being too high came back as dull thuds. Change one thing, compare it with the last version, and ask again.
 6. **Set the standard with one finished thing.** One hero, one room or one enemy, completely done and approved. Then make the others to match.
 7. **When someone says "all of it" is wrong, the base is wrong.** Go back to the target and start with the worst fault.
-8. **Do not hand over what you know is not good enough.** The fifth game got 27 builds in one evening. Again and again, the report itself said that the characters were still far from the goal.
+8. **Do not hand over what you know is not good enough.** Lord of the Meteors got 27 builds in one evening. Again and again, the report itself said that the characters were still far from the goal.
 
 ## Building it
 
