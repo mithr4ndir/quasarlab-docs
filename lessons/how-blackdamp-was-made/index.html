@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>How Blackdamp was made</title>
+<meta name="description" content="An interactive explainer on how a dark mine horror game was built with AI agents. Play the hearing rule, tune the lamp, and see how a drawing became a 3D monster.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Inter:wght@400;600&family=JetBrains+Mono&display=swap">
+<style>
+:root{color-scheme:dark;--rock:#2b1813;--deep:#1a0e0b;--clay:#4a2a20;--bone:#f1e6d8;--dim:#cdb7a6;--go:#8fe0a4;--hot:#ff8a66}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--rock);color:var(--bone);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+section,header{padding:clamp(32px,5vw,68px) max(5vw,16px)}
+section>*,header>*{max-width:1240px;margin-inline:auto}
+.deep{background:var(--deep)}.clay{background:var(--clay)}
+h1,h2{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800;line-height:1.05;margin:0 0 12px;text-wrap:balance}
+h1{font-size:clamp(36px,5.5vw,52px)}h2{font-size:clamp(30px,4vw,42px)}h3{font-size:18px;margin:0 0 6px}
+p{max-width:68ch;margin:0 0 14px}section>p,header>p{margin-inline:auto;max-width:1240px}section>p>span,header>p>span{display:block;max-width:68ch}
+a{color:var(--go)}
+.scroll,pre{overflow-x:auto}
+nav{display:flex;gap:22px;white-space:nowrap;margin-bottom:18px!important}nav a{flex:none;line-height:44px;text-decoration:none;font-weight:600}
+canvas{display:block;width:100%;touch-action:manipulation;border-radius:4px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-block:12px}
+button{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 16px;border:1px solid var(--dim);background:transparent;color:var(--bone);border-radius:4px;cursor:pointer;touch-action:none;user-select:none}
+button[aria-pressed=true],button.main{background:var(--go);border-color:var(--go);color:#0d1c12}
+button:focus-visible,canvas:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+#say{min-height:3.2em;font-size:17px}#say b{color:var(--go)}#say b.no{color:var(--hot)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+pre,code{font-variant-ligatures:none}pre{background:#120907;padding:16px;margin:0 0 14px;font:14px/1.55 "JetBrains Mono",Consolas,monospace;border-radius:4px}pre i{font-style:normal;color:var(--go)}
+code{font:.92em "JetBrains Mono",Consolas,monospace;overflow-wrap:anywhere}
+small{font-size:14px;color:var(--dim)}
+label{display:grid;grid-template-columns:1fr auto;gap:0 12px;margin-bottom:6px;font-weight:600}label input{grid-column:1/-1;width:100%;height:36px;accent-color:var(--go)}
+output{color:var(--go)}
+.pic{position:relative;overflow:hidden;border-radius:4px;background:#000}.pic img,.pic svg{display:block;width:100%;height:auto}.pic svg{position:absolute;inset:0;height:100%}
+#lit{transition:none}
+figure{margin:0 0 14px}figcaption{font-size:14px;color:var(--dim);margin-top:6px}
+.checks{list-style:none;padding:0;margin:0 0 14px}.checks li{padding:9px 0;border-top:1px solid var(--clay)}.checks b{color:var(--go)}.checks .bad b{color:var(--hot)}
+.row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 14px;padding:9px 0;border-top:1px solid #6b4132}
+.row div{position:relative;height:20px;align-self:center}.row div i{position:absolute;inset-block:0;background:var(--go);border-radius:2px}
+.row p{grid-column:2;margin:0;font-size:15px}@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}.row p{grid-column:1}}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-block:20px}@media(max-width:820px){.steps{grid-template-columns:minmax(0,1fr)}}
+.steps p{margin:0}
+article{padding:20px 0;border-top:1px solid var(--clay)}
+.ask{white-space:pre-wrap;font:15px/1.55 Inter,system-ui,sans-serif}
+</style><script src="../../javascripts/goatcounter.js" defer></script>
+</head><body>
+<header class="deep">
+<nav class="scroll" aria-label="Sections"><a href="../">Back to Lessons Learned</a><a href="#hear">Hearing</a><a href="#lamp">The lamp</a><a href="#monster">The monster</a><a href="#night">The night</a><a href="#you">Your turn</a></nav>
+<h1>How Blackdamp was made</h1>
+<p><span>Blackdamp is the title of the game I also call Flooded Mine. The whole game grew from one rule: light shows you to players, and sound shows you to the creature. Here is that rule running, seen from above. Reach the green exit without being caught.</span></p>
+<canvas id="mine" tabindex="0" role="img" aria-label="Top-down mine. Tap a place to walk there, or use the arrow keys."></canvas>
+<div class="bar" id="gaits"><button data-g="crouch" aria-pressed="false">Crouch</button><button data-g="walk" aria-pressed="true">Walk</button><button data-g="run" aria-pressed="false">Run</button></div>
+<div class="bar"><button id="lampB" aria-pressed="true">Lamp</button><button id="windB">Hold to wind</button><button id="gunB">Fire gun</button><button id="darkB" aria-pressed="false">Play in the dark</button><button id="againB">Start again</button></div>
+<p id="say" aria-live="off"><span>Tap a tunnel to walk there, or click the mine and use the arrow keys. Each noise you make will be explained here.</span></p>
+<p><small>A simplified copy. The hearing sum, noise levels and lamp are the game's own. The map and your walking speeds are made up for this page.</small></p>
+</header>
+
+<section id="hear"><h2>The creature hears with one line of arithmetic</h2>
+<div class="two"><div>
+<p>Every noise has a loudness. A walking step is 1, a turn of the lamp's crank is 2, a gunshot is 20. The game divides that by how far the sound has to travel <strong>through the tunnels</strong>, because sound does not pass through rock.</p>
+<p>If the result is at least 0.1, the creature hears it. At 1 or more it stops being curious and hunts. A gunshot of 7 or more scares it away, which only happens within about 4 metres.</p>
+<p>That is why the gun is a gamble: up close it saves you, and anywhere else it calls the creature.</p></div>
+<div><pre tabindex="0">perceived = noise.Loudness
+          * listener.Sensitivity
+          / MathF.Max(_config.<i>ReferenceMetres</i>, metres);
+
+return perceived >= listener.Threshold;</pre>
+<p><small>Shortened from <code>Core/Senses/HearingModel.cs</code>. The reference is 1 metre, the crawler's sensitivity 1.5 and its threshold 0.1.</small></p>
+<pre tabindex="0">bool hunts = loudness >= _config.HuntLoudness
+    || distance <= _config.HuntDistanceMetres
+    || _repeatCount >= _config.HuntRepeatCount;</pre>
+<p><small>From <code>Core/Creature/CreatureBrain.cs</code>. Loud, close, or repeated: any one of them starts a hunt.</small></p></div></div>
+</section>
+
+<section id="lamp" class="deep"><h2>The lamp is a list of numbers, and tests guard them</h2>
+<p><span>I asked for a dim, choppy lamp with 10 seconds of light. Move the sliders to redesign it. The checks underneath are copied from the game's real tests, so they complain when the lamp stops being what I asked for.</span></p>
+<div class="two"><div>
+<div class="pic"><img id="lit" src="after.jpg" alt="The mine tunnel in the finished game, with the hand crank held in front" width="1200" height="675"></div>
+<div class="bar"><button class="main" id="playB">Watch this lamp (it flickers)</button><button id="seedB">Another random lamp</button><button id="resetB">Back to the game's numbers</button></div>
+</div><div>
+<label for="s1">Seconds of light <output id="o1"></output><input id="s1" type="range" min="4" max="20" step="1"></label>
+<label for="s2">Share that burns white <output id="o2"></output><input id="s2" type="range" min="0" max="100" step="5"></label>
+<label for="s3">Light left in a dip <output id="o3"></output><input id="s3" type="range" min="5" max="100" step="5"></label>
+<label for="s4">Longest cut-out <output id="o4"></output><input id="s4" type="range" min="0.1" max="2" step="0.05"></label>
+</div></div>
+<canvas id="life" role="img" aria-label="Brightness of the lamp over time" style="margin-top:16px"></canvas>
+<p><small>Brightness over time. White is healthy, yellow is failing, and gaps are cut-outs when you really are hidden.</small></p>
+<div class="two"><div><ul class="checks" id="checks"></ul></div><div>
+<pre tabindex="0">[Test]
+public void AFullChargeGivesTenSecondsSixOfThemWhite()
+{
+    LampStatus[] life = Burn(12f);
+    ...
+    Assert.That(life[298].Charge, Is.GreaterThan(<i>0f</i>));
+    Assert.That(life[299].Charge, Is.EqualTo(<i>0f</i>));
+}</pre>
+<p><small>The rules run 30 times a second, so step 300 is exactly 10 seconds. The full project has 619 rules tests like this and 425 more that run inside Unity.</small></p></div></div>
+</section>
+
+<section id="monster"><h2>The tall one was measured off a drawing</h2>
+<div class="two"><div>
+<div class="pic"><img src="tall-sheet.jpg" alt="Approved drawing of the tall creature from the front, side and back" width="1100" height="734"><svg id="dots" viewBox="0 0 1536 1025" aria-hidden="true"></svg></div>
+<div class="bar"><button id="dotB" aria-pressed="true">Show the measured points</button></div>
+</div><div>
+<p>First came three drawings from an image model, which I approved. Then an agent wrote a Python script that reads positions off the drawing, in pixels, and lays tapering tubes of digital clay along them in Blender.</p>
+<p>The green dots are the script's real numbers. Each has a place across, a height, a depth and a thickness.</p>
+<pre tabindex="0">ARM = [(49, 232, 858, 17),
+       (62, 268, 862, 12.5),
+       (80, 318, 864, 10.5),
+       (97, 362, 862, 11), ...]</pre>
+<p><small>From <code>tools/art/creature/tall.py</code>. Changing a number and running it again reshapes the monster.</small></p></div></div>
+<figure><div class="pic"><img src="tall-game.jpg" alt="The tall creature standing in the headlamp's beam in the game" width="1200" height="675"></div><figcaption>The result, in an automated match. Its skin, skeleton and ears were added by more scripts.</figcaption></figure>
+</section>
+
+<section id="night" class="clay"><h2>One sentence from me became a job for an agent</h2>
+<div class="steps"><div><h3>I said</h3><p>"have it dim, and maybe the battery runs out and make it choppy too"<br>"make it 10 seconds of light"</p></div>
+<div><h3>Claude turned it into a brief</h3><p>"0 to 6 s steady and dim, 6 to 10 s yellowing, buzzing and cutting out for short irregular moments, then dead. Cut-outs [...] really hide you in the rules."</p></div>
+<div><h3>The agent proved it</h3><p>It wrote the rules, taught the bots to wind their lamps, added tests, and handed over exact pass counts instead of "done".</p></div></div>
+<p><span>Ten agents worked through the night in 9.5 hours. Jobs that didn't depend on each other ran side by side.</span></p>
+<div id="agents"></div>
+<p style="margin-top:20px"><span><strong>The most useful trick was separating builders from checkers.</strong> The playtester found that you could see a dark rival beside a mine lamp while bots could not see you there. All the tests had passed, because nobody had thought to test it.</span></p>
+<div class="two"><figure><div class="pic"><img src="before.jpg" alt="Blocky first version of the mine" width="900" height="506"></div><figcaption>Before: I called it "pretty cheap".</figcaption></figure><figure><div class="pic"><img src="after.jpg" alt="Realistic mine tunnel" width="1200" height="675"></div><figcaption>After the overnight run, working towards one picture I had approved.</figcaption></figure></div>
+</section>
+
+<section id="you" class="deep"><h2>Learn a game by changing it</h2>
+<p><span>What I would do with your own project, in this order. Save a version first, so that anything you break can be brought back.</span></p>
+<article><h3>Ask for a guided tour of one file</h3><pre class="ask" tabindex="0">Explain this file to me like I'm new to programming. Go one method at a time, tell me what I'd see in the game, then ask me two questions to check I understood. Don't change anything.</pre><button data-copy>Copy</button></article>
+<article><h3>Change one number yourself</h3><p>Pick one value, such as how long the lamp burns, change it by hand and play. The sliders above do the same thing to this page.</p></article>
+<article><h3>Add one small thing from start to finish</h3><pre class="ask" tabindex="0">Add a quiet heartbeat that gets faster as the creature gets closer. It must not reveal where the creature is, only that it's near. Before you write code, explain your plan simply. Add a test, show me where each part lives, and tell me how to try it.</pre><button data-copy>Copy</button></article>
+<article><h3>Write a good brief of your own</h3><p>The best requests here had four parts: what the player should <strong>feel</strong>, the <strong>facts</strong> that are fixed, what must <strong>not change</strong>, and how you will <strong>know it worked</strong>. For looks, one approved picture beat any amount of description.</p></article>
+<p style="margin-top:14px"><span>To go deeper: <a href="https://learn.unity.com/">Unity Learn</a> for the engine, <a href="https://www.redblobgames.com/">Red Blob Games</a> for how creatures find their way, and <a href="https://docs.blender.org/manual/en/latest/">the Blender manual</a> for modelling.</span></p>
+</section>
+<script>
+{
+const $=i=>document.getElementById(i), clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), DT=1/30;
+const rng=s=>()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const GAME={light:10,steady:.6,dim:.4,wind:3,gap:[.35,1.1],cut:[.08,.35],dgap:[.5,1.7],dlen:[.06,.17],dip:.5};
+// The same steps as LampSystem.cs
+class Lamp{
+  constructor(c,r){Object.assign(this,{c,r,charge:1,on:true,cut:0,g:0,dip:1,dl:0,fresh:true,out:1,must:false,wn:0,winding:false})}
+  b([a,z]){return a+(z-a)*this.r()}
+  wear(){const f=1-this.c.steady;return f<=1e-9?0:clamp(1-this.charge/f,0,1)}
+  step(on,wants){const c=this.c,T=1e-4;let noise='';this.on=on;this.must=this.must&&wants;
+    this.winding=wants&&!this.must&&this.charge<1;
+    if(this.winding){this.charge+=DT/c.wind;if(this.charge>=1-T){this.charge=1;this.must=true}
+      if(this.wn<=T)noise='wind';this.wn+=DT;if(this.wn>=.5-T)this.wn=0}
+    else if(on){const l=this.charge-DT/c.light;this.charge=l>T?l:0}
+    const burn=on&&this.charge>0;
+    if(burn){if(this.wear()>0){this.dip=1;if(this.cuts())noise=noise||'buzz'}else{this.cut=0;this.g=0;this.dips()}}
+    this.out=!burn||this.cut>0?0:this.dip*(1+(c.dim-1)*this.wear());return noise}
+  cuts(){const T=1e-4;if(this.cut>0){this.cut-=DT;if(this.cut>T)return;this.cut=0}
+    if(this.g<=0){this.g=this.b(this.c.gap);return}
+    this.g-=DT;if(this.g<=T){this.g=0;this.cut=this.b(this.c.cut);return true}}
+  dips(){this.dl-=DT;if(this.dl>1e-4)return;
+    if(this.dip<1||this.fresh){this.fresh=false;this.dip=1;this.dl=this.b(this.c.dgap)}
+    else{this.dip=this.b([this.c.dip,(1+this.c.dip)/2]);this.dl=this.b(this.c.dlen)}}
+}
+const burn=(c,seed,secs)=>{const l=new Lamp(c,rng(seed)),a=[];for(let i=0;i<Math.round(secs*30);i++){l.step(true,false);a.push({out:l.out,wear:l.wear(),charge:l.charge})}return a};
+
+/* ---- The mine ---- */
+const MAP=[
+'##################################',
+'#......##########..........#######',
+'#......####......########......###',
+'#.............##.########..###..##',
+'#......#######.#..######..####..##',
+'####.#########.##.......####....##',
+'####.####......##.#####.####.#####',
+'####......####.##.#...#.#......###',
+'####.####.####....#...#...####..##',
+'##...####.#########...#########.##',
+'##.#####....#####...#.#########.##',
+'##.#####.##.......#####......#...#',
+'##.......##.#####.#####.####.#...#',
+'######.####.#####.......####.....#',
+'######......#######.########.....#',
+'##################################'];
+const W=MAP[0].length,H=MAP.length,M=2,cv=$('mine'),cx=cv.getContext('2d'),open=(x,y)=>MAP[y|0]?.[x|0]==='.';
+const EXIT=[31.5,13.5];
+const field=(tx,ty)=>{const d=new Float64Array(W*H).fill(1e9),q=[[0,tx|0,ty|0]];d[(ty|0)*W+(tx|0)]=0;
+  while(q.length){let b=0;for(let i=1;i<q.length;i++)if(q[i][0]<q[b][0])b=i;const[e,x,y]=q.splice(b,1)[0];if(e>d[y*W+x])continue;
+    for(let j=-1;j<2;j++)for(let i=-1;i<2;i++){if(!i&&!j||!open(x+i,y+j)||!open(x+i,y)||!open(x,y+j))continue;const n=e+Math.hypot(i,j),k=(y+j)*W+x+i;if(n<d[k]-1e-4){d[k]=n;q.push([n,x+i,y+j])}}}return d};
+const clear=(ax,ay,bx,by)=>{const n=Math.ceil(Math.hypot(bx-ax,by-ay)*8)||1;for(let i=0;i<=n;i++)if(!open(ax+(bx-ax)*i/n,ay+(by-ay)*i/n))return false;return true};
+const LOUD={crouch:[.3,'Crouched step'],walk:[1,'Walking step'],run:[2.5,'Running step'],wind:[2,'Turn of the crank'],buzz:[.5,'Buzz of the failing lamp'],gun:[20,'Gunshot']};
+const GAIT={crouch:[1.4,.6],walk:[3,.8],run:[5,1.2]};
+let me,it,lamp,gait='walk',lampOn=true,winding=false,keys={},rings,live=false,over='',dark=false,last=0,acc=0,R=rng(7);
+const reset=()=>{me={x:2.5,y:2.5,a:0,to:null,st:0};it={x:20.5,y:8.5,mode:'wander',to:null,wait:0,flee:0};lamp=new Lamp(GAME,R);lampOn=true;$('lampB').setAttribute('aria-pressed',true);rings=[];over='';live=false;keys={};winding=false};
+const say=h=>$('say').firstElementChild.innerHTML=h;
+const go=(o,speed)=>{if(!o.to)return false;let left=speed*DT/M;
+  const straight=clear(o.x,o.y,o.to.x,o.to.y);let tx=o.to.x,ty=o.to.y;
+  if(!straight){const cxx=o.x|0,cy=o.y|0;let best=1e9;for(let j=-1;j<2;j++)for(let i=-1;i<2;i++){const x=cxx+i,y=cy+j;if(!i&&!j||!open(x,y)||!open(x,cy)||!open(cxx,y))continue;const v=o.to.f[y*W+x];if(v<best){best=v;tx=x+.5;ty=y+.5}}
+    if(!clear(o.x,o.y,tx,ty)){tx=cxx+.5;ty=cy+.5}}
+  const d=Math.hypot(tx-o.x,ty-o.y);if(straight&&d<.15){o.to=null;return true}
+  if(d>1e-6){const s=Math.min(left,d);o.x+=(tx-o.x)/d*s;o.y+=(ty-o.y)/d*s;if(o===me)me.a=Math.atan2(ty-o.y,tx-o.x)||me.a}return false};
+const aim=(o,x,y)=>{o.to={x,y,f:field(x,y)}};
+const noise=k=>{const[l,name]=LOUD[k],f=field(it.x,it.y),st=Math.hypot(me.x-it.x,me.y-it.y)*M;
+  const path=clear(me.x,me.y,it.x,it.y)?st:Math.max(st,f[(me.y|0)*W+(me.x|0)]*M),m=Math.max(1,path),p=l*1.5/m,heard=p>=.1;
+  rings.push({x:me.x,y:me.y,r:0,max:Math.min(l*15,90)/M,heard});
+  let act='It does not hear you.';
+  if(heard){if(k==='gun'&&p>=7){it.mode='flee';it.flee=6;let b=[it.x,it.y],bd=0;const mf=field(me.x,me.y);for(let i=0;i<W*H;i++)if(mf[i]<1e8&&mf[i]>bd){bd=mf[i];b=[i%W+.5,(i/W|0)+.5]}aim(it,...b);act='So close that it flees.'}
+    else if(it.flee>0)act='It is too frightened to care.';
+    else{const hunt=p>=1||path<=4||it.mode==='hunt';it.mode=hunt?'hunt':'look';it.wait=hunt?5:3;aim(it,me.x,me.y);act=hunt?'It hunts you.':'It comes to look.'}}
+  say(`${name}: ${l} × 1.5 ÷ ${m.toFixed(0)} m of tunnel = <b class="${heard?'no':''}">${p.toFixed(2)}</b>. ${heard?'That is at least 0.1.':'Below 0.1.'} ${act}`)};
+const tick=()=>{
+  const n=lamp.step(lampOn,winding);if(n)noise(n);
+  const kx=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),ky=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);
+  const g=lamp.winding&&gait==='run'?'walk':gait,[sp,stride]=GAIT[g],v=sp*(lamp.winding?.5:1),ox=me.x,oy=me.y;
+  if(kx||ky){me.to=null;const d=Math.hypot(kx,ky),s=v*DT/M;me.a=Math.atan2(ky,kx);const nx=me.x+kx/d*s,ny=me.y+ky/d*s;if(open(nx+Math.sign(kx)*.2,me.y))me.x=nx;if(open(me.x,ny+Math.sign(ky)*.2))me.y=ny}
+  else go(me,v);
+  me.st+=Math.hypot(me.x-ox,me.y-oy)*M;if(me.st>=stride*2){me.st=0;noise(g)}
+  if(it.flee>0){it.flee-=DT;if(it.flee<=0){it.mode='wander';it.to=null}}
+  go(it,{wander:1.8,look:3,hunt:5,flee:6.5}[it.mode]);
+  if(!it.to){it.wait-=DT;if(it.wait<=0){it.mode=it.flee>0?'flee':'wander';let x,y;do{x=R()*W|0;y=R()*H|0}while(!open(x,y));aim(it,x+.5,y+.5);it.wait=1+R()*3}}
+  const d=Math.hypot(me.x-it.x,me.y-it.y)*M;
+  if(d<1.2&&it.flee<=0&&clear(me.x,me.y,it.x,it.y)){over='Caught';say('<b class="no">Caught.</b> Try crouching past it, or fire when it is right next to you.')}
+  if(Math.hypot(me.x-EXIT[0],me.y-EXIT[1])<1){over='Out';say('<b>You got out.</b> Now try it with Play in the dark switched on.')}
+  for(const r of rings)r.r+=DT*22;rings=rings.filter(r=>r.r<r.max)};
+const beam=(px,s)=>{const pts=[],h=24*Math.PI/180,far=14/M;for(let i=0;i<=40;i++){const a=me.a-h+2*h*i/40;let r=0;while(r<far&&open(me.x+Math.cos(a)*r,me.y+Math.sin(a)*r))r+=.06;pts.push([(me.x+Math.cos(a)*(r+.25))*s,(me.y+Math.sin(a)*(r+.25))*s])}return pts};
+const lit=()=>{const dx=it.x-me.x,dy=it.y-me.y,d=Math.hypot(dx,dy)*M;if(d<3)return true;let a=Math.atan2(dy,dx)-me.a;a=Math.atan2(Math.sin(a),Math.cos(a));return lamp.out>0&&d<14&&Math.abs(a)<.42&&clear(me.x,me.y,it.x,it.y)};
+const draw=()=>{const w=cv.clientWidth,q=Math.min(2,devicePixelRatio||1),s=w/W;if(cv.width!==Math.round(w*q)){cv.width=Math.round(w*q);cv.height=Math.round(s*H*q)}
+  cx.setTransform(q,0,0,q,0,0);cx.fillStyle='#5b3225';cx.fillRect(0,0,w,s*H);
+  cx.fillStyle=dark?'#170c09':'#2a1711';for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(open(x,y))cx.fillRect(x*s-.5,y*s-.5,s+1,s+1);
+  cx.fillStyle='#8fe0a4';cx.fillRect((EXIT[0]-.5)*s,(EXIT[1]-.5)*s,s,s);
+  if(lamp.out>0){const p=beam(0,s),g=cx.createRadialGradient(me.x*s,me.y*s,0,me.x*s,me.y*s,7*s),y=lamp.wear();const c=`255,${Math.round(236-y*60)},${Math.round(200-y*110)}`;g.addColorStop(0,`rgba(${c},${.95*lamp.out})`);g.addColorStop(1,`rgba(${c},.04)`);cx.fillStyle=g;cx.beginPath();cx.moveTo(me.x*s,me.y*s);p.forEach(a=>cx.lineTo(...a));cx.fill()}
+  for(const r of rings){cx.strokeStyle=r.heard?'#ff8a66':'#8fe0a4';cx.globalAlpha=1-r.r/r.max;cx.lineWidth=2;cx.beginPath();cx.arc(r.x*s,r.y*s,r.r*s,0,7);cx.stroke()}cx.globalAlpha=1;
+  const u=Math.max(4,s*.36);
+  if(!dark||over||lit()){const X=it.x*s,Y=it.y*s;cx.strokeStyle=cx.fillStyle=it.mode==='hunt'?'#ff5a3c':'#ff8a66';cx.lineWidth=Math.max(1.5,u*.22);const wob=Math.sin(performance.now()/90)*(live&&!over?.25:0);
+    for(let i=0;i<6;i++){const a=i*Math.PI/3+.5+(i%2?wob:-wob);cx.beginPath();cx.moveTo(X,Y);cx.lineTo(X+Math.cos(a)*u*1.9,Y+Math.sin(a)*u*1.9);cx.stroke()}cx.beginPath();cx.arc(X,Y,u*.95,0,7);cx.fill()}
+  cx.fillStyle='#f1e6d8';cx.beginPath();cx.arc(me.x*s,me.y*s,u*.8,0,7);cx.fill();
+  const f=Math.max(13,s*.62);cx.font=`600 ${f}px Inter,sans-serif`;cx.fillStyle='#f1e6d8';
+  const tag=(t,x,y)=>{const tw=cx.measureText(t).width;cx.fillText(t,clamp(x*s-tw/2,4,w-tw-4),y*s)};
+  if(!live){tag('You',me.x+.3,me.y-.9);tag('Creature',it.x,it.y-1.1);tag('Exit',EXIT[0],EXIT[1]-1)}
+  const bw=s*5;cx.fillStyle='#1a0e0b';cx.fillRect(s*.5,s*(H-.8),bw,s*.4);cx.fillStyle=lamp.wear()>0?'#ffb35c':'#f1e6d8';cx.fillRect(s*.5,s*(H-.8),bw*lamp.charge,s*.4);
+  if(over){cx.fillStyle='rgba(26,14,11,.7)';cx.fillRect(0,0,w,s*H);cx.fillStyle=over==='Out'?'#8fe0a4':'#ff8a66';cx.font=`800 ${Math.max(32,s*3)}px "Big Shoulders Display",Impact,sans-serif`;cx.textAlign='center';cx.fillText(over==='Out'?'You got out':'Caught',w/2,s*H/2+s);cx.textAlign='left'}};
+let raf=0;const loop=t=>{raf=0;acc+=Math.min(.1,(t-last)/1000);last=t;while(acc>=DT&&!over){tick();acc-=DT}if(over)acc=0;draw();if(live&&!over)raf=requestAnimationFrame(loop)};
+const start=()=>{if(over)return;live=true;if(!raf){last=performance.now();raf=requestAnimationFrame(loop)}};
+cv.addEventListener('click',e=>{if(over)return;const b=cv.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*W,y=(e.clientY-b.top)/b.height*H;let best,bd=1e9;for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(open(i,j)){const d=Math.hypot(i+.5-x,j+.5-y);if(d<bd){bd=d;best=[i+.5,j+.5]}}aim(me,...best);start()});
+cv.addEventListener('keydown',e=>{if(e.key.startsWith('Arrow')){e.preventDefault();keys[e.key]=true;start()}});
+cv.addEventListener('keyup',e=>{delete keys[e.key]});cv.addEventListener('blur',()=>keys={});
+$('gaits').addEventListener('click',e=>{const g=e.target.dataset.g;if(!g)return;gait=g;for(const b of $('gaits').children)b.setAttribute('aria-pressed',b===e.target)});
+$('lampB').onclick=()=>{lampOn=!lampOn;$('lampB').setAttribute('aria-pressed',lampOn);start()};
+const wind=v=>()=>{winding=v;if(v)start()};
+$('windB').onpointerdown=wind(true);for(const e of['pointerup','pointerleave','pointercancel','blur','keyup'])$('windB').addEventListener(e,wind(false));
+$('windB').onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();wind(true)()}};
+$('windB').oncontextmenu=e=>e.preventDefault();
+$('gunB').onclick=()=>{if(over)return;start();noise('gun')};
+$('darkB').onclick=()=>{dark=!dark;$('darkB').setAttribute('aria-pressed',dark);draw()};
+$('againB').onclick=()=>{reset();say('Tap a tunnel to walk there, or click the mine and use the arrow keys.');draw()};
+reset();const ro1=new ResizeObserver(draw);ro1.observe(cv);
+
+/* ---- The lamp ---- */
+let seed=1,play=0;const S=['s1','s2','s3','s4'].map($);
+const cfg=()=>({...GAME,light:+S[0].value,steady:S[1].value/100,dip:S[2].value/100,cut:[.08,+S[3].value]});
+const setGame=()=>{S[0].value=10;S[1].value=60;S[2].value=50;S[3].value=.35};
+const CHECKS=[
+  ['The first six seconds are white and never darker than half',c=>burn(c,seed,12).slice(0,179).every(s=>s.out>=.5&&s.wear===0)],
+  ['It dies at exactly ten seconds',c=>{const a=burn(c,seed,12);return a[298].charge>0&&a[299].charge===0}],
+  ['A healthy lamp still dips 3 to 9 times',c=>[1,2,3,4].every(k=>{const a=burn(c,k,5.9);let n=0;for(let i=1;i<a.length;i++)if(a[i].out<1&&a[i-1].out===1)n++;return n>=3&&n<=9})]];
+const life=$('life');
+const chart=at=>{const c=cfg(),secs=c.light+1,a=burn(c,seed,secs),x=life.getContext('2d'),w=life.clientWidth,h=clamp(w*.2,120,200),q=Math.min(2,devicePixelRatio||1);
+  life.style.height=h+'px';life.width=w*q;life.height=h*q;x.setTransform(q,0,0,q,0,0);x.fillStyle='#120907';x.fillRect(0,0,w,h);const b=h-24,k=w/a.length;
+  a.forEach((s,i)=>{x.fillStyle=s.wear>0?'#ffb35c':'#f1e6d8';const v=s.out*(b-10);x.fillRect(i*k,b-v,k+.5,v)});
+  x.fillStyle='#cdb7a6';x.font='13px Inter,sans-serif';const st=w<500?4:2;for(let s=0;s<secs;s+=st)x.fillText(s+' s',s*30*k+3,h-7);
+  if(at!=null){x.fillStyle='#8fe0a4';x.fillRect(at*k,0,2,b)}return a};
+const show=()=>{const c=cfg();$('o1').textContent=c.light+' s';$('o2').textContent=S[1].value+'%';$('o3').textContent=S[2].value+'%';$('o4').textContent=c.cut[1].toFixed(2)+' s';chart();
+  $('checks').innerHTML=CHECKS.map(([n,f])=>{const ok=f(c);return`<li class="${ok?'':'bad'}"><b>${ok?'Passed':'Failed'}</b> ${n}</li>`}).join('')};
+const stop=()=>{cancelAnimationFrame(play);play=0;$('lit').style.filter='';$('playB').textContent='Watch this lamp (it flickers)'};
+S.forEach(e=>e.addEventListener('input',()=>{stop();show()}));
+$('seedB').onclick=()=>{stop();seed++;show()};$('resetB').onclick=()=>{stop();seed=1;setGame();show()};
+$('playB').onclick=()=>{if(play){stop();chart();return}const a=burn(cfg(),seed,cfg().light+1),t0=performance.now();$('playB').textContent='Stop';
+  const f=t=>{const i=(t-t0)/1000*30|0;if(i>=a.length){stop();chart();return}const s=a[Math.max(0,i)];$('lit').style.filter=`brightness(${.06+s.out*.94}) sepia(${s.wear*.6})`;chart(i);play=requestAnimationFrame(f)};play=requestAnimationFrame(f)};
+setGame();show();const ro2=new ResizeObserver(()=>{if(!play)chart()});ro2.observe(life.parentElement);
+
+/* ---- Points from tall.py ---- */
+const ARM=[[49,232,858,17],[62,268,862,12.5],[80,318,864,10.5],[97,362,862,11],[112,410,850,12.5],[128,465,832,9.5],[142,515,815,8],[150,552,806,9]],
+LEG=[[27,392,818,23],[30,440,818,22],[32,500,820,19],[34,560,824,15],[36,606,836,16],[39,640,841,17],[42,680,846,17.5],[43,730,846,12.5],[43,790,846,10.5],[44,845,847,12]],
+NECK=[[0,245,846,40],[0,205,846,33],[0,165,840,28],[0,125,834,26],[0,92,818,26],[0,64,790,26],[0,46,752,25.5],[0,42,708,25],[0,56,668,23],[0,84,636,21],[0,116,614,20]],
+JAW=[[0,172,628,23],[0,210,627,24],[0,250,624,22.5],[0,290,622,19.5],[0,330,622,15],[0,362,621,9.5],[0,386,618,3]];
+const chain=p=>`<polyline points="${p.map(a=>a[0]+','+a[1]).join(' ')}" fill="none" stroke="#8fe0a4" stroke-width="3"/>`+p.map(a=>`<circle cx="${a[0]}" cy="${a[1]}" r="7" fill="#8fe0a4" stroke="#0d1c12" stroke-width="2"/>`).join('');
+$('dots').innerHTML=[ARM,LEG].flatMap(p=>[1,-1].map(s=>chain(p.map(a=>[270+s*a[0],a[1]])))).join('')+[ARM,LEG,NECK,JAW].map(p=>chain(p.map(a=>[a[2],a[1]]))).join('');
+$('dotB').onclick=()=>{const v=$('dots').style.display==='none';$('dots').style.display=v?'':'none';$('dotB').setAttribute('aria-pressed',v)};
+
+/* ---- The night ---- */
+const JOBS=[['Lamp',0,64,'Rules for light, winding, noise and bots'],['Creature rules',64,173,'Three kinds, each with its own ears and habits'],['Sound',0,99,'344 clips at 48 kHz, with variants'],['People and gear',0,225,'Rivals, gun, hands and the crank'],['Creature art',0,231,'Sculpted, skinned and animated all three'],['Mine and light',0,264,'Rock, timber, water, menus'],['Integrator',264,353,'Joined the parts and fixed where they clashed'],['Playtester',353,398,'Found problems the tests had missed'],['Code reviewer',353,368,'Found the game telling players where a hidden creature was'],['Finisher',398,572,'Fixed what the checkers found and made the final build']];
+const hm=m=>{m=(m+1411)%1440;return`${(m/60|0)%12||12}:${String(m%60).padStart(2,'0')} ${m<720?'am':'pm'}`};
+$('agents').innerHTML=JOBS.map(([n,a,b,t])=>`<div class="row"><strong>${n}</strong><div><i style="left:${a/5.72}%;width:${(b-a)/5.72}%"></i></div><p>${t}. ${hm(a)} to ${hm(b)}.</p></div>`).join('');
+
+document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{const t=b.previousElementSibling;try{await navigator.clipboard.writeText(t.textContent);b.textContent='Copied'}catch{getSelection().selectAllChildren(t);b.textContent='Selected, press Ctrl+C'}});
+}
+</script></body></html>

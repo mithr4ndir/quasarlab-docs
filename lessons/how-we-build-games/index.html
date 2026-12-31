@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How we build games</title>
+<meta name="description" content="How one person and a team of AI agents built four games: the loop, the feedback, and where the work runs.">
+<style>
+:root{color-scheme:light;--ink:#14202e;--sky:#1c5d9e;--deep:#123f6d;--honey:#ffcf5c;--roof:#e8492a;--leaf:#2f7d4f;--pale:#e9f1f8;
+--q:#3d8fc4;--m:#a8652a;--v:#8b3f78;--d:#d08a00}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.5 "Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big,.who,button{font-family:Bahnschrift,"Avenir Next","Segoe UI",sans-serif}
+h1{font-size:clamp(34px,4.6vw,56px);line-height:1.05;margin:0 0 12px;font-weight:700}
+h2{font-size:clamp(28px,3.2vw,42px);line-height:1.08;margin:0 0 10px;font-weight:700}
+h3{font-size:23px;line-height:1.15;margin:0 0 6px;font-weight:700}
+p{margin:0}
+.band{padding:clamp(32px,4.5vw,64px) max(5vw,18px)}
+.in{max-width:1280px;margin:0 auto}
+.lead{font-size:19px;max-width:66ch}
+.home{display:inline-block;color:#fff;margin-bottom:18px;line-height:44px}
+.sky{background:var(--sky);color:#fff}
+.pale{background:var(--pale)}
+.honey{background:var(--honey)}
+
+/* the main chart */
+.flow{list-style:none;margin:30px 0 0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:26px}
+.flow li{position:relative;background:#fff;color:var(--ink);border-radius:6px;padding:0 0 16px;display:flex;flex-direction:column}
+.flow li>*{margin-left:15px;margin-right:15px}
+.flow .who{margin:0 0 14px;padding:9px 15px;border-radius:6px 6px 0 0;font-size:17px;font-weight:700}
+.me .who{background:var(--roof);color:#fff}
+.both .who{background:linear-gradient(90deg,var(--roof) 50%,var(--honey) 50%);display:flex;padding:9px 0}
+.both .who span{flex:1;padding-left:15px;color:#fff}.both .who span+span{color:var(--ink)}
+.ai .who{background:var(--honey)}
+.flow p{font-size:16px;line-height:1.42}
+.flow li:not(:last-child)::after{content:"";position:absolute;right:-21px;top:50%;margin-top:-13px;border:13px solid transparent;border-left:16px solid #fff;border-right:0}
+.back{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:26px;margin-top:0}
+.back div{grid-column:4/7;margin:0 calc(16.6% - 10px);height:62px;border:5px solid var(--honey);border-top:0;border-radius:0 0 14px 14px;position:relative;display:flex;align-items:center;justify-content:center;text-align:center;font-size:17px;font-weight:600;line-height:1.25;padding:0 14px;margin-top:12px}
+.back div::before{content:"";position:absolute;left:-15px;top:-14px;border:13px solid transparent;border-bottom:16px solid var(--honey);border-top:0}
+
+/* before and after */
+.cmp{position:relative;margin-top:24px;aspect-ratio:16/8.2;overflow:hidden;border-radius:6px;background:#333;--x:50%}
+.cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cmp .top{clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+.cmp i{position:absolute;top:0;bottom:0;left:var(--x);width:4px;margin-left:-2px;background:#fff;pointer-events:none}
+.cmp i::after{content:"\25C4 \25BA";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;color:var(--ink);font:700 15px/44px "Segoe UI";width:58px;height:44px;border-radius:22px;text-align:center}
+.cmp b{position:absolute;top:14px;background:#fff;color:var(--ink);padding:5px 12px;border-radius:4px;font-size:16px;pointer-events:none}
+.cmp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.cmp input:focus-visible~i{outline:3px solid var(--roof)}
+
+/* games */
+.games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 30px;margin-top:28px}
+.game img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;border-radius:6px}
+.game h3{font-size:27px;margin:14px 0 2px}
+.game .kind{color:#42556a;margin-bottom:12px}
+.said{display:grid;grid-template-columns:minmax(0,1fr) 34px minmax(0,1.25fr);align-items:stretch}
+.said p{padding:12px 14px;border-radius:6px;font-size:16px;line-height:1.4}
+.said p:first-child{background:var(--roof);color:#fff}
+.said p:last-child{background:var(--honey)}
+.said small{display:block;font-size:14px;font-weight:700}
+.said i{align-self:center;justify-self:center;border:11px solid transparent;border-left:15px solid var(--ink);border-right:0}
+.now{margin-top:10px}
+
+/* places */
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 24px}
+button{min-height:46px;padding:0 18px;font-size:17px;border:2px solid var(--ink);background:#fff;color:var(--ink);border-radius:6px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:#fff}
+button:focus-visible{outline:3px solid var(--roof);outline-offset:2px}
+.map{display:grid;grid-template-columns:minmax(0,1fr) 122px minmax(0,1fr) 122px minmax(0,1fr);align-items:stretch}
+.place{border-radius:8px;padding:18px 16px;color:#fff}
+.place h3{font-size:26px;margin:0}
+.place>p{margin:2px 0 14px;font-size:16px}
+.lab{background:var(--leaf)}.lap{background:var(--ink)}.cloud{background:var(--sky)}
+.item{background:#fff;color:var(--ink);border-radius:5px;padding:11px 13px;margin-top:10px;transition:opacity .2s}
+.item strong{display:block;font-size:17px;line-height:1.25}
+.item span{display:block;font-size:15px;line-height:1.4}
+.item em{display:flex;flex-wrap:wrap;gap:4px 12px;font-style:normal;font-size:14px;margin-top:5px;color:#33465a}
+.item em u{text-decoration:none;display:flex;align-items:center;gap:5px}
+.item em u::before{content:"";width:11px;height:11px;border-radius:50%;background:var(--c)}
+.item.off{opacity:.22}
+.link{display:flex;flex-direction:column;justify-content:center;gap:34px;padding:0 9px;font-size:15px;line-height:1.3;text-align:center;font-weight:600}
+.link i{display:block;height:4px;background:var(--ink);margin-top:9px;position:relative}
+.link i::after{content:"";position:absolute;top:-8px;border:10px solid transparent}
+.link .r i::after{right:-3px;border-left:14px solid var(--ink);border-right:0}
+.link .l i::after{left:-3px;border-right:14px solid var(--ink);border-left:0}
+
+/* numbers */
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin:24px 0 34px}
+.big{font-size:clamp(40px,5.4vw,70px);line-height:1;font-weight:700}
+.bar{display:grid;grid-template-columns:170px minmax(0,1fr);gap:14px;align-items:center;margin-top:10px}
+.bar div{display:flex;align-items:center;gap:12px}
+.bar i{display:block;height:34px;background:var(--ink);border-radius:0 4px 4px 0;flex:none}
+.note{font-size:15px;margin-top:18px;max-width:78ch}
+.rules{list-style:none;padding:0;margin:24px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 30px}
+
+@media(max-width:1080px){
+ .flow{grid-template-columns:minmax(0,1fr);gap:28px}
+ .flow li:not(:last-child)::after{right:auto;left:50%;top:100%;margin:6px 0 0 -13px;border:13px solid transparent;border-top:16px solid #fff;border-bottom:0}
+ .back{display:block}.back div{margin:14px 0 0;height:auto;padding:14px;border:4px solid var(--honey);border-radius:8px}.back div::before{display:none}
+ .map{grid-template-columns:minmax(0,1fr)}
+ .link{flex-direction:row;padding:14px 0;gap:24px}.link>div{flex:1}
+ .rules{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px){.games,.rules{grid-template-columns:minmax(0,1fr)}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.bar{grid-template-columns:minmax(0,1fr);gap:2px}.cmp{aspect-ratio:4/3}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+<script src="../../javascripts/goatcounter.js" defer></script>
+</head>
+<body>
+
+<header class="band sky"><div class="in">
+<a class="home" href="../">Back to Lessons Learned</a>
+<h1>How Claude and I build games</h1>
+<p class="lead">I bring the idea and play every version. Claude runs a team of AI agents that build it. Four games so far, and this is the loop we ended up with.</p>
+
+<ol class="flow">
+<li class="me"><div class="who">Me</div><h3>1. Say the idea</h3><p>I describe the game in my own words. Claude writes them down and asks about what is missing.</p></li>
+<li class="both"><div class="who"><span>Me</span><span>Claude</span></div><h3>2. Pick a look</h3><p>An AI painter makes target pictures. I choose one, and everything is judged against it.</p></li>
+<li class="ai"><div class="who">Claude</div><h3>3. Gray version</h3><p>The game made from plain boxes, to prove that it works before any real art.</p></li>
+<li class="ai"><div class="who">Team of agents</div><h3>4. Build the parts</h3><p>Each agent owns one part, such as the dragon, the town or the sound. They work at the same time.</p></li>
+<li class="ai"><div class="who">Fresh agents</div><h3>5. Join and check</h3><p>Tests run, the game plays itself, and agents who built nothing look for faults.</p></li>
+<li class="me"><div class="who">Me</div><h3>6. Play it</h3><p>I play and say what is broken, boring or great. No test can tell if it is fun.</p></li>
+</ol>
+<div class="back"><div>What I say becomes the next to-do list</div></div>
+</div></header>
+
+<section class="band"><div class="in">
+<h2>Same street, gray version and finished</h2>
+<p class="lead">Dragon Crusade, the walk into town. Drag across the picture.</p>
+<div class="cmp" id="cmp">
+<img src="img/final.jpg" alt="The finished town street with ivy, banners, people and a castle">
+<img class="top" src="img/gray.jpg" alt="The same street made from plain gray boxes">
+<input type="range" id="slide" min="0" max="100" value="50" aria-label="Slide between the gray version and the finished one">
+<i></i><b style="left:14px">Gray version</b><b style="right:14px">Finished</b>
+</div>
+</div></section>
+
+<section class="band pale"><div class="in">
+<h2>Four games, and what my feedback changed</h2>
+<div class="games" id="games"></div>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>Where the work happens</h2>
+<p class="lead">The laptop is the center. Slow jobs go to my home lab, and special jobs go to the cloud. Pick a game to see what it used.</p>
+<div class="chips" id="chips"></div>
+<div class="map">
+<div class="place lab"><h3>Home lab</h3><p>On-prem: my own machines</p><div id="lab"></div></div>
+<div class="link"><div class="l">Slow jobs<i></i></div><div class="r">Finished models, test results<i></i></div></div>
+<div class="place lap"><h3>My laptop</h3><p>RTX 4090, where games are built and played</p><div id="lap"></div></div>
+<div class="link"><div class="r">Requests<i></i></div><div class="l">Decisions, pictures, voices<i></i></div></div>
+<div class="place cloud"><h3>Cloud</h3><p>Services I sign in to or rent</p><div id="cloud"></div></div>
+</div>
+</div></section>
+
+<section class="band honey"><div class="in">
+<h2>One week of agent teams</h2>
+<div class="figs">
+<div><div class="big">18</div>team runs</div>
+<div><div class="big">129</div>agents started</div>
+<div><div class="big">10,000</div>steps taken, about</div>
+<div><div class="big">53</div>hours of running</div>
+</div>
+<h3>Hours of team runs for each game</h3>
+<div id="bars"></div>
+<p class="note">Counted from the saved records of December 24 to 30, 2026. Two of the 18 runs were stopped early. Quasaria looks small here because most of it was built outside team runs: it began in May and has 180 saved changes. Work by a single Claude is not counted for any game.</p>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>The rules I set</h2>
+<ul class="rules">
+<li><h3>Ask before spending</h3><p>Nothing that costs money or installs software without my yes.</p></li>
+<li><h3>Test before saving</h3><p>Tests run before a change is saved to the project.</p></li>
+<li><h3>AI models stay in a box</h3><p>Downloaded models run only in a sealed sandbox or on a rented machine that is thrown away.</p></li>
+<li><h3>Nothing copied</h3><p>No names, designs or music from other games. Every borrowed sound or track has its license written down.</p></li>
+<li><h3>Keys stay secret</h3><p>Passwords and keys are never printed or saved with the code.</p></li>
+<li><h3>Say what was not checked</h3><p>Agents must report what they did not test. Claude can't hear, so I judge the sound.</p></li>
+</ul>
+</div></section>
+
+<script>
+{
+const G={q:['Quasaria','--q'],m:['Flooded Mine','--m'],v:['Village Defense','--v'],d:['Dragon Crusade','--d']};
+const games=[
+ ['quasaria','Quasaria','2D story RPG with turn-based fights. Godot. Since May 2026.','The sounds were "like a casino", and the story did not hold me.','Real recordings, music by real composers, and a new story built one chapter at a time.','Playable. New chapters in progress. Picture: the look I chose, painted over a game screen.'],
+ ['mine','Flooded Mine (Blackdamp)','First-person horror shooter. Unity. December 24 to 25.','The first build looked "pretty cheap".','Realistic rock and water, a lamp you wind by hand, and three creatures that hunt by sound.','Playable against bots. Online play is planned, not built.'],
+ ['village','Village Defense','Third-person tower defense. Unity. December 26 to 29.','There was "too little to do".','A troll, a burning otherworld with puzzles, rune stones and jumping.','Playable, now paused. It passed a test with 200 goblins at once.'],
+ ['dragon','Dragon Crusade','First-person fantasy story. Unity. December 29 to 30.','"Trees look cardboard", and I could not jump.','Grown trees, real grass, stone walls laid stone by stone, and a jump.','Playable from start to credits. First version built overnight, now on its fourth.']];
+document.getElementById('games').innerHTML=games.map(g=>`<article class="game"><img src="img/${g[0]}.jpg" alt="${g[1]} screen"><h3>${g[1]}</h3><p class="kind">${g[2]}</p><div class="said"><p><small>I said</small>${g[3]}</p><i></i><p><small>So we added</small>${g[4]}</p></div><p class="now">${g[5]}</p></article>`).join('');
+const P={
+lab:[['Two game workers','Virtual machines that sculpt 3D models in Blender and play thousands of test matches.','mvd'],
+ ['Command center','A Linux machine that starts rented GPU jobs and passes on progress reports.','qv'],
+ ['Sound sandbox','A sealed box where a free AI model makes sound effects.','q'],
+ ['Kubernetes cluster','Runs Grafana, with a live board of what each agent is doing.','v'],
+ ['Proxmox and storage','The servers that all the machines above run on.','qmvd']],
+lap:[['Claude Code','The lead. Plans, writes code, starts the agents, joins their work and saves it.','qmvd'],
+ ['Unity 6','Builds and tests the 3D games.','mvd'],
+ ['Godot','Builds and tests the 2D game.','q'],
+ ['Blender','3D models made by scripts. The big ones go to the lab.','mvd'],
+ ['Me, playing','The only real test of fun, sound and feeling.','qmvd']],
+cloud:[['Claude','The AI model that does the thinking for the lead and every agent.','qmvd'],
+ ['ChatGPT (Astra)','Paints target pictures, 2D art and textures.','qmvd'],
+ ['ElevenLabs','Creature sounds, effects and spoken voices. Only a trial for Quasaria.','qmvd'],
+ ['GitHub','Keeps the code safe. The two newest games are only on the laptop so far.','qm'],
+ ['Linode','A rented GPU for big batches, $0.52 an hour. An alert fires if one is left on.','q'],
+ ['Cloudflare AI','Painted the first backgrounds in July.','q'],
+ ['1Password','Holds the keys to paid services.','qmvd']]};
+for(const k in P)document.getElementById(k).innerHTML=P[k].map(i=>`<div class="item" data-g="${i[2]}"><strong>${i[0]}</strong><span>${i[1]}</span><em>${i[2].length>3?'All four games':[...i[2]].map(c=>`<u style="--c:var(${G[c][1]})">${G[c][0]}</u>`).join('')}</em></div>`).join('');
+const chips=document.getElementById('chips');
+chips.innerHTML=[['','All games'],...Object.entries(G).map(([k,v])=>[k,v[0]])].map(([k,n])=>`<button type="button" id="pick-${k||'all'}" data-k="${k}" aria-pressed="${!k}">${n}</button>`).join('');
+chips.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ for(const x of chips.children)x.setAttribute('aria-pressed',x===b);
+ for(const i of document.querySelectorAll('.item'))i.classList.toggle('off',!i.dataset.g.includes(b.dataset.k));};
+const H=[['Village Defense',27.6],['Flooded Mine',17.1],['Dragon Crusade',5.9],['Quasaria',2.2]];
+document.getElementById('bars').innerHTML=H.map(h=>`<div class="bar"><span>${h[0]}</span><div><i style="width:${h[1]/27.6*85}%"></i><b>${h[1]}</b></div></div>`).join('');
+const s=document.getElementById('slide');s.oninput=()=>document.getElementById('cmp').style.setProperty('--x',s.value+'%');
+}
+</script>
+</body>
+</html>
