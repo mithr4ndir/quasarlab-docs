@@ -2,7 +2,7 @@
 
 Architecture, runbooks, incidents, and command references for my homelab.
 
-Site: <https://docs.herro.me>
+Site: [docs.herro.me](https://docs.herro.me/?utm_campaign=github-docs)
 
 ## What this is
 
