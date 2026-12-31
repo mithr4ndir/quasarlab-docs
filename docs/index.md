@@ -16,6 +16,7 @@ If you only have a few minutes:
 If you have longer:
 
 - The [runbooks](runbooks/index.md) are the response side of those incidents, distilled.
+- The [lessons learned](lessons/index.md) cover whole projects, starting with five games made with AI agents.
 - The [decisions](decisions/index.md) explain why the lab is the shape it is.
 - The [cheatsheet](cheatsheet/index.md) is grep-bait for me at 3am.
 

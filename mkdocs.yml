@@ -114,6 +114,9 @@ nav:
       - reports/index.md
       - "2026-12-17 Tank split": reports/2026-12-17-tank-split.md
       - "2026-12-16 Upgrade session": reports/2026-12-16-upgrade-session.md
+  - Lessons Learned:
+      - lessons/index.md
+      - Making games with AI agents: lessons/games.md
   - AI Case Studies:
       - ai-case-studies/index.md
       - 2026-09-20 Pushing back on the AI: ai-case-studies/2026-09-20-pushing-back-on-the-ai.md
