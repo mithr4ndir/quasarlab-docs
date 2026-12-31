@@ -12,9 +12,10 @@ A working portfolio of how I run a small home K8s + Proxmox lab. The goal is to 
 2. **Incidents**: real failures, walked end to end.
 3. **Runbooks**: short fix-it docs derived from real incidents.
 4. **Reports**: what one long working session found, fixed and changed.
-5. **AI Case Studies**: working with an AI on infrastructure, including where it was wrong.
-6. **Decisions (ADRs)**: short notes on tradeoffs taken.
-7. **Cheatsheet**: commands and one-liners I actually use, organized by tool.
+5. **Lessons Learned**: what whole projects taught me, with two interactive pages.
+6. **AI Case Studies**: working with an AI on infrastructure, including where it was wrong.
+7. **Decisions (ADRs)**: short notes on tradeoffs taken.
+8. **Cheatsheet**: commands and one-liners I actually use, organized by tool.
 
 ## Running locally
 

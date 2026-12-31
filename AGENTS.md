@@ -3,7 +3,7 @@
 ## Purpose
 
 The public MkDocs Material site at `docs.herro.me`: homelab architecture, incident
-postmortems, runbooks, ADRs and AI case studies. Everything here is world-readable.
+postmortems, runbooks, ADRs, lessons learned and AI case studies. Everything here is world-readable.
 
 ## Boundaries
 
@@ -35,6 +35,9 @@ pushing, because the push is the publish.
 - Content is public. Incident writeups routinely want real hostnames, IPs and topology;
   redact before committing rather than after.
 - Adding a page without adding it to `mkdocs.yml` nav leaves it built but unreachable.
+
+- `docs/lessons/how-*/index.html` are standalone pages with their own styles and scripts.
+  MkDocs copies them as they are, so `--strict` does not check the links inside them.
 
 ## Forbidden
 
